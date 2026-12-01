@@ -5,6 +5,10 @@ pub struct ConsoleCommandError {
     pub severity: String,
     pub message: String,
     pub detail: Option<String>,
+    pub reason: Option<String>,
+    pub domain: Option<String>,
+    pub retry_disposition: Option<String>,
+    pub metadata: Option<std::collections::HashMap<String, String>>,
 }
 
 impl From<mycel_sdk::ClassifiedError> for ConsoleCommandError {
@@ -14,12 +18,37 @@ impl From<mycel_sdk::ClassifiedError> for ConsoleCommandError {
             severity: classified.severity.as_str().to_string(),
             message: classified.message,
             detail: classified.detail,
+            reason: None,
+            domain: None,
+            retry_disposition: None,
+            metadata: None,
         }
     }
 }
 
 pub fn sdk_error(err: mycel_sdk::Error) -> ConsoleCommandError {
-    mycel_sdk::classify_error(&err).into()
+    let structured = mycel_sdk::structured_error(&err);
+    let mut out: ConsoleCommandError = mycel_sdk::classify_error(&err).into();
+    if let Some(structured) = structured {
+        out.reason = Some(structured.reason);
+        out.domain = Some(structured.domain);
+        out.retry_disposition = Some(retry_disposition_name(structured.retry_disposition));
+        out.metadata = Some(structured.metadata);
+    }
+    out
+}
+
+fn retry_disposition_name(value: mycel_sdk::proto::common::v1::RetryDisposition) -> String {
+    use mycel_sdk::proto::common::v1::RetryDisposition;
+    match value {
+        RetryDisposition::SameIdentity => "sameIdentity",
+        RetryDisposition::NewIdentity => "newIdentity",
+        RetryDisposition::AfterStateChange => "afterStateChange",
+        RetryDisposition::OperatorAction => "operatorAction",
+        RetryDisposition::NoRetry => "noRetry",
+        RetryDisposition::Unspecified => "unspecified",
+    }
+    .to_string()
 }
 
 pub fn sdk_error_code(err: &mycel_sdk::Error) -> Option<tonic::Code> {
@@ -35,6 +64,10 @@ pub fn validation_error(message: impl Into<String>) -> ConsoleCommandError {
         severity: mycel_sdk::ErrorSeverity::Warning.as_str().to_string(),
         message: message.into(),
         detail: None,
+        reason: None,
+        domain: None,
+        retry_disposition: None,
+        metadata: None,
     }
 }
 

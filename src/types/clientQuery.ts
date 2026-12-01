@@ -1,5 +1,7 @@
+import type { ServerCompatibility } from "./auth";
+
 export type ClientQueryLoginInput = { addr: string; username: string; password: string };
-export type ClientQuerySessionInfo = { addr: string; username: string };
+export type ClientQuerySessionInfo = { addr: string; username: string; compatibility?: ServerCompatibility };
 export type ExecuteGqlInput = { spaceId: string; domainId: string; query: string; pageSize?: number; pageToken?: string; readWrite?: boolean };
 export type ExecuteGqlResponse = { result: unknown };
 export type ExecuteGqlScriptInput = { spaceId: string; domainId: string; script: string; pageSize?: number; stopOnError?: boolean; readWrite?: boolean };

@@ -484,6 +484,10 @@ pub async fn admin_rebuild_semantic_rule(
         severity: mycel_sdk::ErrorSeverity::Warning.as_str().to_string(),
         message: "Not authenticated".to_string(),
         detail: None,
+        reason: None,
+        domain: None,
+        retry_disposition: None,
+        metadata: None,
     })?;
     let response: RebuildSemanticRuleResponse = authenticated_rpc!(
         session._client,
@@ -552,12 +556,20 @@ fn rebuild_response_info(
         severity: mycel_sdk::ErrorSeverity::Error.as_str().to_string(),
         message: "Semantic rebuild response did not include rebuild status".to_string(),
         detail: None,
+        reason: None,
+        domain: None,
+        retry_disposition: None,
+        metadata: None,
     })?;
     let reliability = response.reliability.ok_or_else(|| ConsoleCommandError {
         kind: mycel_sdk::ErrorKind::Internal.as_str().to_string(),
         severity: mycel_sdk::ErrorSeverity::Error.as_str().to_string(),
         message: "Semantic rebuild response did not include reliability status".to_string(),
         detail: None,
+        reason: None,
+        domain: None,
+        retry_disposition: None,
+        metadata: None,
     })?;
     Ok(RebuildSemanticRuleResponseInfo {
         rebuild: rebuild_status_info(rebuild),

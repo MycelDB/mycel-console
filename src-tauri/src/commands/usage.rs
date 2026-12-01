@@ -1,11 +1,11 @@
 use std::collections::HashMap;
 
 use mycel_sdk::proto::admin::v1::{
-    batch_usage_result, usage_scope, BatchGetUsageRequest, DomainInclusionMode,
-    DomainUsageScope, GetUsageAccountingHealthRequest, GetUsageRequest, ListUsageRequest,
-    SpaceUsageScope, UsageAccountingHealth, UsageAccountingState, UsageAuthority,
-    UsageListMode, UsageMetric, UsageRevision, UsageScope, UsageSnapshot, UsageStatus,
-    UsageStatusReason, UsageStatusSeverity, UsageUnit,
+    batch_usage_result, usage_scope, BatchGetUsageRequest, DomainInclusionMode, DomainUsageScope,
+    GetUsageAccountingHealthRequest, GetUsageRequest, ListUsageRequest, SpaceUsageScope,
+    UsageAccountingHealth, UsageAccountingState, UsageAuthority, UsageListMode, UsageMetric,
+    UsageRevision, UsageScope, UsageSnapshot, UsageStatus, UsageStatusReason, UsageStatusSeverity,
+    UsageUnit,
 };
 use prost_types::Timestamp;
 use tauri::State;
@@ -211,7 +211,9 @@ pub async fn admin_batch_get_usage(
         return Err(validation_error("At least one usage request is required"));
     }
     if input.requests.len() > 100 {
-        return Err(validation_error("Batch usage requests are limited to 100 scopes"));
+        return Err(validation_error(
+            "Batch usage requests are limited to 100 scopes",
+        ));
     }
     let requests = input
         .requests
@@ -230,7 +232,11 @@ pub async fn admin_batch_get_usage(
     .into_inner();
 
     Ok(BatchGetUsageResponseInfo {
-        results: response.results.into_iter().map(batch_result_info).collect(),
+        results: response
+            .results
+            .into_iter()
+            .map(batch_result_info)
+            .collect(),
     })
 }
 
@@ -291,12 +297,9 @@ pub async fn admin_get_usage_accounting_health(
     let mut guard = state.admin.write().await;
     let session = guard.as_mut().ok_or_else(not_authenticated)?;
 
-    let response = authenticated_rpc!(
-        session._client,
-        usage.get_usage_accounting_health(request)
-    )
-    .map_err(sdk_error)?
-    .into_inner();
+    let response = authenticated_rpc!(session._client, usage.get_usage_accounting_health(request))
+        .map_err(sdk_error)?
+        .into_inner();
 
     response
         .health
@@ -523,9 +526,13 @@ fn scope_info(scope: UsageScope) -> UsageScopeInfo {
     }
 }
 
-fn batch_result_info(result: mycel_sdk::proto::admin::v1::BatchUsageResult) -> BatchUsageResultInfo {
+fn batch_result_info(
+    result: mycel_sdk::proto::admin::v1::BatchUsageResult,
+) -> BatchUsageResultInfo {
     let (snapshot, status) = match result.result {
-        Some(batch_usage_result::Result::Snapshot(snapshot)) => (Some(snapshot_info(snapshot)), None),
+        Some(batch_usage_result::Result::Snapshot(snapshot)) => {
+            (Some(snapshot_info(snapshot)), None)
+        }
         Some(batch_usage_result::Result::Status(status)) => (None, Some(status_info(status))),
         None => (None, None),
     };
@@ -624,8 +631,14 @@ mod tests {
         assert!(info.metrics[0].hard_limit_eligible);
         assert!(!info.metrics[1].quota_safe);
         assert!(!info.metrics[1].hard_limit_eligible);
-        assert_eq!(info.metrics[1].authority, "USAGE_AUTHORITY_OBSERVED_APPROXIMATE");
-        assert_eq!(info.warnings[0].reason, "USAGE_STATUS_REASON_METRIC_NOT_QUOTA_SAFE");
+        assert_eq!(
+            info.metrics[1].authority,
+            "USAGE_AUTHORITY_OBSERVED_APPROXIMATE"
+        );
+        assert_eq!(
+            info.warnings[0].reason,
+            "USAGE_STATUS_REASON_METRIC_NOT_QUOTA_SAFE"
+        );
     }
 
     #[test]
@@ -660,18 +673,41 @@ mod tests {
 
     #[test]
     fn validates_scope_inputs() {
-        let err = usage_scope(UsageScopeInput { kind: "domain".to_string(), space_id: "sp".to_string(), domain_id: "".to_string() }, false).unwrap_err();
+        let err = usage_scope(
+            UsageScopeInput {
+                kind: "domain".to_string(),
+                space_id: "sp".to_string(),
+                domain_id: "".to_string(),
+            },
+            false,
+        )
+        .unwrap_err();
         assert_eq!(err.kind, "validation");
         assert!(err.message.contains("Domain ID"));
 
-        let scope = usage_scope(UsageScopeInput { kind: "".to_string(), space_id: "sp".to_string(), domain_id: "".to_string() }, false).unwrap().unwrap();
+        let scope = usage_scope(
+            UsageScopeInput {
+                kind: "".to_string(),
+                space_id: "sp".to_string(),
+                domain_id: "".to_string(),
+            },
+            false,
+        )
+        .unwrap()
+        .unwrap();
         assert_eq!(scope_info(scope).kind, "space");
     }
 
     #[test]
     fn parses_friendly_enum_inputs() {
-        assert_eq!(parse_usage_list_mode("domains").unwrap(), UsageListMode::DomainsInSpace as i32);
-        assert_eq!(parse_domain_inclusion("all").unwrap(), DomainInclusionMode::RetainedAll as i32);
+        assert_eq!(
+            parse_usage_list_mode("domains").unwrap(),
+            UsageListMode::DomainsInSpace as i32
+        );
+        assert_eq!(
+            parse_domain_inclusion("all").unwrap(),
+            DomainInclusionMode::RetainedAll as i32
+        );
         assert!(parse_usage_list_mode("bogus").is_err());
     }
 }

@@ -28,10 +28,18 @@ export type LoginInput = {
   password: string;
 };
 
+export type ServerCompatibility = {
+  daemonBuildVersion: string;
+  apiContractId: string;
+  featureContractVersions: Record<string, string>;
+  enabledServices: string[];
+};
+
 export type PrincipalSession = {
   addr: string;
   principalId: string;
   username: string;
+  compatibility?: ServerCompatibility;
 };
 
 export type ConnectionDiagnosticCheck = {

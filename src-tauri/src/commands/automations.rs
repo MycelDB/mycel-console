@@ -980,6 +980,10 @@ fn procedure_control_rpc_error(err: mycel_sdk::Error) -> ConsoleCommandError {
             severity: "error".to_string(),
             message: "Procedure controls are unavailable on this daemon version".to_string(),
             detail: None,
+            reason: None,
+            domain: None,
+            retry_disposition: None,
+            metadata: None,
         };
     }
     sdk_error(err)
@@ -991,6 +995,10 @@ fn authentication_error(message: impl Into<String>) -> ConsoleCommandError {
         severity: "warning".to_string(),
         message: message.into(),
         detail: None,
+        reason: None,
+        domain: None,
+        retry_disposition: None,
+        metadata: None,
     }
 }
 
@@ -1000,6 +1008,10 @@ fn response_error(message: impl Into<String>) -> ConsoleCommandError {
         severity: "error".to_string(),
         message: message.into(),
         detail: None,
+        reason: None,
+        domain: None,
+        retry_disposition: None,
+        metadata: None,
     }
 }
 

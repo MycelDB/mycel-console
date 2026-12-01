@@ -6,7 +6,9 @@ use tokio::{
 };
 
 use crate::commands::command_error::{sdk_error, validation_error, ConsoleCommandError};
-use crate::state::{AdminSession, AppState, PrincipalSession};
+use crate::state::{
+    AdminSession, AppState, PrincipalSession, ServerCompatibilityInfo, REQUIRED_API_CONTRACT_ID,
+};
 
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -112,13 +114,25 @@ pub async fn admin_login(
     .await
     .map_err(sdk_error)?;
 
-    let data_client = client.data_client();
+    let mut data_client = client.data_client();
+    let compatibility = data_client
+        .get_server_compatibility()
+        .await
+        .map_err(sdk_error)?;
+    if compatibility.api_contract_id != REQUIRED_API_CONTRACT_ID {
+        return Err(validation_error(format!(
+            "Incompatible daemon API contract: expected {REQUIRED_API_CONTRACT_ID}, received {}",
+            compatibility.api_contract_id
+        )));
+    }
+    let compatibility = ServerCompatibilityInfo::from(compatibility);
 
     let operator = client.who_am_i().await.map_err(sdk_error)?;
     let session = AdminSession {
         addr,
         principal_id: operator.principal_id,
         username: operator.username,
+        compatibility,
         _client: client,
         _data_client: data_client,
     };
@@ -213,6 +227,7 @@ pub async fn admin_get_my_access(
             addr: session.addr.clone(),
             principal_id: principal.principal_id,
             username: principal.username,
+            compatibility: session.compatibility.clone(),
         },
         effective_roles: response.effective_roles,
         effective_capabilities: response.effective_capabilities,

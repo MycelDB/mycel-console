@@ -12,7 +12,10 @@ use serde_json::{json, Map, Value};
 use tauri::State;
 
 use crate::commands::command_error::authenticated_rpc;
-use crate::state::{AppState, ClientQuerySession, ClientQuerySessionInfo};
+use crate::state::{
+    AppState, ClientQuerySession, ClientQuerySessionInfo, ServerCompatibilityInfo,
+    REQUIRED_API_CONTRACT_ID,
+};
 
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -125,11 +128,23 @@ pub async fn admin_console_client_query_login(
         client_name: "mycel-console-query-console".to_string(),
         ..Config::default()
     };
-    let client = mycel_sdk::dial(cfg).await.map_err(|err| err.to_string())?;
+    let mut client = mycel_sdk::dial(cfg).await.map_err(|err| err.to_string())?;
+    let compatibility = client
+        .get_server_compatibility()
+        .await
+        .map_err(|err| err.to_string())?;
+    if compatibility.api_contract_id != REQUIRED_API_CONTRACT_ID {
+        return Err(format!(
+            "Incompatible daemon API contract: expected {REQUIRED_API_CONTRACT_ID}, received {}",
+            compatibility.api_contract_id
+        ));
+    }
+    let compatibility = ServerCompatibilityInfo::from(compatibility);
     let mut guard = state.client_query.write().await;
     *guard = Some(ClientQuerySession {
         addr,
         username,
+        compatibility,
         _client: client,
     });
     Ok(guard
@@ -207,6 +222,7 @@ async fn execute_gql_with_client(
                 TransactionMode::ReadOnly as i32
             },
             operation_id: String::new(),
+            read_context: None,
         })
     )
     .map_err(|err| err.to_string())?
@@ -314,6 +330,7 @@ async fn execute_gql_script_with_client(
                 TransactionMode::ReadOnly as i32
             },
             operation_id: String::new(),
+            read_context: None,
         })
     )
     .map_err(|err| err.to_string())?
@@ -457,6 +474,7 @@ async fn create_blob_attachment_with_client(
             session_id: graph_session.session_id.clone(),
             mode: TransactionMode::ReadWrite as i32,
             operation_id: String::new(),
+            read_context: None,
         })
     )
     .map_err(|err| err.to_string())?
@@ -603,6 +621,7 @@ async fn execute_graph_query_with_client(
             session_id: graph_session.session_id.clone(),
             mode: TransactionMode::ReadOnly as i32,
             operation_id: String::new(),
+            read_context: None,
         })
     )
     .map_err(|err| err.to_string())?

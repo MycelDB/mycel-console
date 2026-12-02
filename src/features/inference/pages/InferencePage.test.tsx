@@ -6,6 +6,7 @@ import type {
   ApplyInferencePackageResponse,
   ListInferencePackagesInput,
   ListInferencePackagesResponse,
+  ManagedInferenceAttemptInfo,
 } from "../../../types/inference";
 
 const packagesResponse: ListInferencePackagesResponse = {
@@ -219,6 +220,66 @@ async function submitInferencePackageImport() {
     screen.getByRole("button", { name: /^import package$/i }),
   );
 }
+
+test("lists authoritative attempts with conservative accounting evidence", async () => {
+  const attempt = {
+    inferenceAttemptId: "attempt-1",
+    requestId: "request-1",
+    duplicateOfAttemptId: "",
+    spaceId: "",
+    domainId: "",
+    workloadPrincipalId: "actor-1",
+    operation: "chat",
+    usageMode: "interactive",
+    state: "ambiguous",
+    inferenceProfileVersionId: "profile-version-1",
+    endpointVersionId: "endpoint-version-1",
+    modelVersionId: "model-version-1",
+    capabilityVersionId: "capability-version-1",
+    inferenceCredentialId: "credential-1",
+    credentialGrantId: "grant-1",
+    authorizationPolicyId: "policy-1",
+    budgetPolicyVersionId: "budget-version-1",
+    budgetReservationId: "reservation-1",
+    sequence: 3,
+    providerStartFenced: true,
+    usageKnown: false,
+    outcomeKnown: false,
+    providerDurationKnown: false,
+    inputTokens: 100,
+    outputTokens: 50,
+    providerMillis: 1000,
+    chargedCostMicros: 0,
+    errorReason: "provider_outcome_ambiguous",
+    providerRequestId: "provider-request-1",
+    sanitizedEvidence: { route_priority: "0" },
+    admittedTime: "100",
+    providerStartTime: "101",
+    completedTime: "102",
+    updateTime: "102",
+  } satisfies ManagedInferenceAttemptInfo;
+  const listManagedInferenceAttemptsService = jest.fn().mockResolvedValue({
+    attempts: [attempt],
+    nextPageToken: "",
+  });
+  renderAccessPage({
+    listManagedInferenceAttemptsService,
+    listSpacesService: jest.fn().mockResolvedValue({
+      spaces: [],
+      nextPageToken: "",
+    }),
+  });
+
+  await userEvent.click(screen.getByRole("tab", { name: "Attempts" }));
+
+  expect(await screen.findByText("attempt-1")).toBeInTheDocument();
+  expect(screen.getByText("Conservatively reserved")).toBeInTheDocument();
+  expect(listManagedInferenceAttemptsService).toHaveBeenCalledWith({
+    spaceId: "",
+    domainId: "",
+    pageSize: 100,
+  });
+});
 
 test("uses a supported concrete OpenAI model in the setup wizard", async () => {
   renderAccessPage();

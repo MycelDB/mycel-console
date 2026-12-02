@@ -144,6 +144,8 @@ import type {
   ListCredentialsResponse,
   ListInferencePackagesInput,
   ListInferencePackagesResponse,
+  ListManagedInferenceAttemptsInput,
+  ListManagedInferenceAttemptsResponse,
   ListInferencePoliciesInput,
   ListInferencePoliciesResponse,
   ListInferenceProfilesInput,
@@ -1474,6 +1476,15 @@ export async function deleteInferencePolicy(
 ): Promise<DeleteInferencePolicyResponse> {
   return invoke<DeleteInferencePolicyResponse>(
     "admin_delete_inference_policy",
+    { input },
+  );
+}
+
+export async function listManagedInferenceAttempts(
+  input: ListManagedInferenceAttemptsInput = {},
+): Promise<ListManagedInferenceAttemptsResponse> {
+  return invoke<ListManagedInferenceAttemptsResponse>(
+    "admin_list_managed_inference_attempts",
     { input },
   );
 }

@@ -398,3 +398,73 @@ export type ListUsageEventsInput = { spaceId: string; scope?: ProcessingScopeInp
 export type ListUsageEventsResponse = { usageEvents: InferenceUsageEventInfo[]; nextPageToken: string };
 export type SummarizeUsageInput = { spaceId: string; scope?: ProcessingScopeInput; since?: TimestampInput; until?: TimestampInput; groupBy?: string[] };
 export type SummarizeUsageResponse = { summaries: InferenceUsageSummaryInfo[] };
+
+export type ManagedInferenceAttemptState =
+  | "admitted"
+  | "budget_reserved"
+  | "provider_started"
+  | "succeeded"
+  | "failed"
+  | "cancelled"
+  | "ambiguous"
+  | "denied";
+
+export type ManagedInferenceAttemptInfo = Readonly<{
+  inferenceAttemptId: string;
+  requestId: string;
+  duplicateOfAttemptId: string;
+  spaceId: string;
+  domainId: string;
+  workloadPrincipalId: string;
+  operation: string;
+  usageMode: string;
+  state: ManagedInferenceAttemptState;
+  inferenceProfileVersionId: string;
+  endpointVersionId: string;
+  modelVersionId: string;
+  capabilityVersionId: string;
+  inferenceCredentialId: string;
+  credentialGrantId: string;
+  authorizationPolicyId: string;
+  budgetPolicyVersionId: string;
+  budgetReservationId: string;
+  sequence: number;
+  providerStartFenced: boolean;
+  usageKnown: boolean;
+  outcomeKnown: boolean;
+  providerDurationKnown: boolean;
+  inputTokens: number;
+  outputTokens: number;
+  providerMillis: number;
+  chargedCostMicros: number;
+  providerRequestId: string;
+  errorReason: string;
+  sanitizedEvidence: Record<string, string>;
+  admittedTime: string;
+  providerStartTime: string;
+  completedTime: string;
+  updateTime: string;
+}>;
+
+export type ListManagedInferenceAttemptsInput = Readonly<{
+  spaceId?: string;
+  domainId?: string;
+  states?: ManagedInferenceAttemptState[];
+  inferenceProfileVersionId?: string;
+  pageSize?: number;
+  pageToken?: string;
+}>;
+
+export type ListManagedInferenceAttemptsResponse = Readonly<{
+  attempts: ManagedInferenceAttemptInfo[];
+  nextPageToken: string;
+}>;
+
+export const isManagedInferenceAttemptTerminal = (
+  attempt: ManagedInferenceAttemptInfo,
+): boolean =>
+  attempt.state === "succeeded" ||
+  attempt.state === "failed" ||
+  attempt.state === "cancelled" ||
+  attempt.state === "ambiguous" ||
+  attempt.state === "denied";

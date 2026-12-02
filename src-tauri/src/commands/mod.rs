@@ -7,6 +7,7 @@ pub mod cluster;
 pub mod command_error;
 pub mod domains;
 pub mod inference;
+pub mod inference_attempts;
 pub mod lexical;
 pub mod procedure_inference;
 pub mod schemas;

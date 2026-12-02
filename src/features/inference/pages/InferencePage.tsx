@@ -26,6 +26,7 @@ import {
   listInferencePackages as defaultListInferencePackages,
   listInferencePolicies as defaultListInferencePolicies,
   listInferenceProfiles as defaultListInferenceProfiles,
+  listManagedInferenceAttempts as defaultListManagedInferenceAttempts,
   listDomains as defaultListDomains,
   listSpaces as defaultListSpaces,
   listModelEndpointCapabilities as defaultListModelEndpointCapabilities,
@@ -57,6 +58,9 @@ import type {
   ListInferencePoliciesResponse,
   ListInferenceProfilesInput,
   ListInferenceProfilesResponse,
+  ListManagedInferenceAttemptsInput,
+  ListManagedInferenceAttemptsResponse,
+  ManagedInferenceAttemptInfo,
   ListModelEndpointCapabilitiesInput,
   ListModelEndpointCapabilitiesResponse,
   ListModelEndpointsInput,
@@ -83,6 +87,7 @@ import { InferenceModelTable } from "../components/InferenceModelTable";
 import { ModelEndpointTable } from "../components/ModelEndpointTable";
 import { CatalogDetailDrawer } from "../components/CatalogDetailDrawer";
 import { InferenceSetupSection } from "../components/InferenceSetupSection";
+import { InferenceAttemptTable } from "../components/InferenceAttemptTable";
 import { OpenAIWizard } from "../components/OpenAIWizard";
 import { SelectField } from "../components/InferenceFormControls";
 import type {
@@ -110,6 +115,7 @@ const accessTabs: Array<{
   { id: "grants", label: "Grants" },
   { id: "policies", label: "Policies" },
   { id: "profiles", label: "Profiles" },
+  { id: "attempts", label: "Attempts" },
 ];
 
 const catalogTabs: Array<{
@@ -143,6 +149,9 @@ export type InferencePageProps = {
   createInferenceProfileService?: (
     input: CreateInferenceProfileInput,
   ) => Promise<unknown>;
+  listManagedInferenceAttemptsService?: (
+    input?: ListManagedInferenceAttemptsInput,
+  ) => Promise<ListManagedInferenceAttemptsResponse>;
   listInferenceCredentialsService?: (
     input?: ListCredentialsInput,
   ) => Promise<ListCredentialsResponse>;
@@ -187,6 +196,7 @@ export function InferencePage({
   listModelEndpointCapabilitiesService = defaultListModelEndpointCapabilities,
   applyInferencePackageService = defaultApplyInferencePackage,
   listInferenceProfilesService = defaultListInferenceProfiles,
+  listManagedInferenceAttemptsService = defaultListManagedInferenceAttempts,
   createInferenceProfileService = defaultCreateInferenceProfile,
   listInferenceCredentialsService = defaultListInferenceCredentials,
   createInferenceCredentialService = defaultCreateInferenceCredential,
@@ -295,6 +305,7 @@ export function InferencePage({
   const [credentials, setCredentials] = useState<InferenceCredentialInfo[]>([]);
   const [grants, setGrants] = useState<CredentialGrantInfo[]>([]);
   const [policies, setPolicies] = useState<InferencePolicyInfo[]>([]);
+  const [attempts, setAttempts] = useState<ManagedInferenceAttemptInfo[]>([]);
   const [setupLoading, setSetupLoading] = useState(false);
   const [setupError, setSetupError] = useState("");
   const [setupMessage, setSetupMessage] = useState("");
@@ -503,7 +514,7 @@ export function InferencePage({
 
   const loadSetupTab = useCallback(async () => {
     setSetupError("");
-    if (!["profiles", "credentials", "grants", "policies"].includes(activeTab))
+    if (!["profiles", "credentials", "grants", "policies", "attempts"].includes(activeTab))
       return;
     setSetupLoading(true);
     try {
@@ -587,6 +598,17 @@ export function InferencePage({
         setEndpoints(endpointsResponse.modelEndpoints);
         setCapabilities(capabilitiesResponse.modelEndpointCapabilities);
         setCredentials(credentialsResponse.credentials);
+      } else if (activeTab === "attempts") {
+        const [spacesResponse, attemptsResponse] = await Promise.all([
+          listSpacesService({ pageSize: 100 }),
+          listManagedInferenceAttemptsService({
+            spaceId: spaceFilter,
+            domainId: domainFilter,
+            pageSize: 100,
+          }),
+        ]);
+        setProfileSpaces(spacesResponse.spaces);
+        setAttempts(attemptsResponse.attempts);
       } else if (activeTab === "policies") {
         const [spacesResponse, policiesResponse] = await Promise.all([
           listSpacesService({ pageSize: 100 }),
@@ -625,6 +647,7 @@ export function InferencePage({
     listInferenceCredentialsService,
     listInferencePoliciesService,
     listInferenceProfilesService,
+    listManagedInferenceAttemptsService,
     listModelEndpointCapabilitiesService,
     listModelEndpointsService,
     listModelsService,
@@ -663,7 +686,7 @@ export function InferencePage({
   }, [activeTab, credentialForm.modelEndpointId, endpoints]);
 
   useEffect(() => {
-    if (activeTab !== "profiles" || !spaceFilter) {
+    if ((activeTab !== "profiles" && activeTab !== "attempts") || !spaceFilter) {
       setProfileFilterDomains([]);
       return;
     }
@@ -1188,7 +1211,7 @@ export function InferencePage({
         <div
           className={`flex flex-wrap items-end gap-4 rounded-xl border ${themeClasses.border.default} ${themeClasses.surface.panel} p-4`}
         >
-          {activeTab === "profiles" && (
+          {(activeTab === "profiles" || activeTab === "attempts") && (
             <>
               <div className="min-w-60">
                 <SelectField
@@ -1384,6 +1407,24 @@ export function InferencePage({
               </div>
             )}
           </>
+        )
+      ) : activeTab === "attempts" ? (
+        setupLoading ? (
+          <div className={`rounded-xl border ${themeClasses.border.default} ${themeClasses.surface.panel} p-8 text-center`}>
+            <Text intent="muted">Loading authoritative inference attempts…</Text>
+          </div>
+        ) : setupError ? (
+          <Alert>{setupError}</Alert>
+        ) : (
+          <InferenceAttemptTable
+            attempts={attempts}
+            onViewDetails={(item) =>
+              setDetail({
+                title: item.inferenceAttemptId || "Inference attempt",
+                data: item,
+              })
+            }
+          />
         )
       ) : ["profiles", "credentials", "grants", "policies"].includes(
           activeTab,

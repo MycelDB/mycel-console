@@ -49,6 +49,7 @@ use commands::inference::{
     admin_set_inference_credential_status, admin_set_inference_profile_enabled,
     admin_summarize_inference_usage,
 };
+use commands::inference_attempts::admin_list_managed_inference_attempts;
 use commands::lexical::{
     admin_rebuild_lexical_index, client_get_lexical_index_status, client_lexical_search,
 };
@@ -202,6 +203,7 @@ pub fn run() {
             admin_get_local_graph_forensic_export,
             admin_list_cluster_members,
             admin_list_inference_packages,
+            admin_list_managed_inference_attempts,
             admin_list_model_endpoints,
             admin_list_models,
             admin_list_vector_stores,

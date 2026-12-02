@@ -76,6 +76,16 @@ export function InferenceAttemptTable({ attempts, onViewDetails }: Props) {
                     Conservatively reserved
                   </span>
                 )}
+                {attempt.priceDefinitionVersionId && (
+                  <div className={`mt-1 ${themeClasses.text.parts.subtleLight} ${themeClasses.text.parts.darkMuted}`}>
+                    {attempt.usageKnown
+                      ? `${attempt.chargedCostMicros} currency micros charged`
+                      : `${attempt.reservedCostMicros} currency micros reserved`}
+                    <div className="font-mono" title={attempt.priceDefinitionVersionId}>
+                      Price {attempt.priceDefinitionVersionId}
+                    </div>
+                  </div>
+                )}
                 {attempt.errorReason && (
                   <div className="mt-1">{formatEnumLabel(attempt.errorReason)}</div>
                 )}

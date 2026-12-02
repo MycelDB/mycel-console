@@ -428,6 +428,8 @@ export type ManagedInferenceAttemptInfo = Readonly<{
   authorizationPolicyId: string;
   budgetPolicyVersionId: string;
   budgetReservationId: string;
+  priceDefinitionVersionId: string;
+  reservedCostMicros: number;
   sequence: number;
   providerStartFenced: boolean;
   usageKnown: boolean;

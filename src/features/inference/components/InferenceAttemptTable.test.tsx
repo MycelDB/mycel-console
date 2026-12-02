@@ -21,6 +21,8 @@ const attempt: ManagedInferenceAttemptInfo = {
   authorizationPolicyId: "policy-1",
   budgetPolicyVersionId: "budget-version-1",
   budgetReservationId: "reservation-1",
+  priceDefinitionVersionId: "price-version-1",
+  reservedCostMicros: 45,
   sequence: 3,
   providerStartFenced: true,
   usageKnown: false,
@@ -51,6 +53,8 @@ test("shows conservative ambiguous accounting without exposing provider content"
   expect(screen.getByText("Ambiguous")).toBeInTheDocument();
   expect(screen.getByText("Provider start fenced")).toBeInTheDocument();
   expect(screen.getByText("Conservatively reserved")).toBeInTheDocument();
+  expect(screen.getByText("45 currency micros reserved")).toBeInTheDocument();
+  expect(screen.getByText("Price price-version-1")).toBeInTheDocument();
   expect(screen.getByText("Provider Outcome Ambiguous")).toBeInTheDocument();
   expect(screen.queryByText(/prompt|secret|response body/i)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "View" }));

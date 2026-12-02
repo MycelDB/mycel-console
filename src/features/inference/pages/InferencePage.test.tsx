@@ -241,6 +241,8 @@ test("lists authoritative attempts with conservative accounting evidence", async
     authorizationPolicyId: "policy-1",
     budgetPolicyVersionId: "budget-version-1",
     budgetReservationId: "reservation-1",
+    priceDefinitionVersionId: "price-version-1",
+    reservedCostMicros: 45,
     sequence: 3,
     providerStartFenced: true,
     usageKnown: false,

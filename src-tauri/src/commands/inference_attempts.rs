@@ -47,6 +47,8 @@ pub struct ManagedInferenceAttemptInfo {
     pub authorization_policy_id: String,
     pub budget_policy_version_id: String,
     pub budget_reservation_id: String,
+    pub price_definition_version_id: String,
+    pub reserved_cost_micros: i64,
     pub sequence: u64,
     pub provider_start_fenced: bool,
     pub usage_known: bool,
@@ -152,6 +154,8 @@ fn list_attempts_response(
                     authorization_policy_id: attempt.authorization_policy_id,
                     budget_policy_version_id: attempt.budget_policy_version_id,
                     budget_reservation_id: attempt.budget_reservation_id,
+                    price_definition_version_id: attempt.price_definition_version_id,
+                    reserved_cost_micros: attempt.reserved_cost_micros,
                     sequence: attempt.sequence,
                     provider_start_fenced: attempt.provider_start_fenced,
                     usage_known: attempt.usage_known,
@@ -236,6 +240,8 @@ mod tests {
                 state: InferenceAttemptState::Ambiguous.into(),
                 operation: InferenceOperation::Chat.into(),
                 error_reason: "provider_outcome_ambiguous".into(),
+                price_definition_version_id: "price-version-1".into(),
+                reserved_cost_micros: 45,
                 sanitized_evidence: HashMap::from([("route_priority".into(), "0".into())]),
                 authorization_revision: vec![1, 2, 3],
                 ..Default::default()
@@ -244,6 +250,11 @@ mod tests {
         });
         assert_eq!(response.attempts[0].state, "ambiguous");
         assert_eq!(response.attempts[0].operation, "chat");
+        assert_eq!(
+            response.attempts[0].price_definition_version_id,
+            "price-version-1"
+        );
+        assert_eq!(response.attempts[0].reserved_cost_micros, 45);
         assert_eq!(
             response.attempts[0].sanitized_evidence["route_priority"],
             "0"

@@ -12,6 +12,7 @@ import {
   getPhase3ControlPlane as defaultGetControlPlane,
   rotatePhase3Credential as defaultRotateCredential,
 } from "../../../services/adminService";
+import { EmbeddingTypeLifecycleController } from "./EmbeddingTypeLifecycleController";
 import type {
   CreatePhase3CredentialInput,
   Phase3ControlPlaneInput,
@@ -32,6 +33,7 @@ const emptyResponse: Phase3ControlPlaneResponse = {
 
 type Props = {
   canManageCredentials: boolean;
+  canManageEmbeddingTypes?: boolean;
   getControlPlaneService?: (
     input?: Phase3ControlPlaneInput,
   ) => Promise<Phase3ControlPlaneResponse>;
@@ -45,6 +47,7 @@ type Props = {
 
 export function ManagedInferenceControlPlane({
   canManageCredentials,
+  canManageEmbeddingTypes,
   getControlPlaneService = defaultGetControlPlane,
   createCredentialService = defaultCreateCredential,
   rotateCredentialService = defaultRotateCredential,
@@ -254,6 +257,10 @@ export function ManagedInferenceControlPlane({
           setSecretValue("");
         }}
       />
+
+      {canManageEmbeddingTypes !== undefined && (
+        <EmbeddingTypeLifecycleController canManage={canManageEmbeddingTypes} />
+      )}
     </section>
   );
 }

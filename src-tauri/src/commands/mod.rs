@@ -6,6 +6,7 @@ pub mod client_query;
 pub mod cluster;
 pub mod command_error;
 pub mod domains;
+pub mod embedding_types;
 pub mod inference;
 pub mod inference_attempts;
 pub mod lexical;

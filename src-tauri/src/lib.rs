@@ -35,6 +35,11 @@ use commands::cluster::{
     admin_lookup_space_route,
 };
 use commands::domains::admin_list_domains;
+use commands::embedding_types::{
+    admin_create_managed_embedding_type, admin_list_managed_embedding_type_claims,
+    admin_list_managed_embedding_types, admin_manage_embedding_type_lifecycle,
+    admin_reconcile_managed_embedding_type_claims, admin_update_managed_embedding_type,
+};
 use commands::inference::{
     admin_apply_inference_package, admin_create_inference_credential,
     admin_create_inference_credential_grant, admin_create_inference_policy,
@@ -213,6 +218,12 @@ pub fn run() {
             admin_list_cluster_members,
             admin_list_inference_packages,
             admin_get_phase3_control_plane,
+            admin_list_managed_embedding_types,
+            admin_create_managed_embedding_type,
+            admin_update_managed_embedding_type,
+            admin_manage_embedding_type_lifecycle,
+            admin_list_managed_embedding_type_claims,
+            admin_reconcile_managed_embedding_type_claims,
             admin_create_phase3_credential,
             admin_rotate_phase3_credential,
             admin_list_managed_inference_attempts,

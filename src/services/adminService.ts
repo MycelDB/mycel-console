@@ -170,6 +170,18 @@ import type {
   SummarizeUsageResponse,
 } from "../types/inference";
 import type {
+  CreateManagedEmbeddingTypeInput,
+  EmbeddingTypeOperationInfo,
+  ListManagedEmbeddingTypesInput,
+  ManagedEmbeddingTypeActionInput,
+  ManagedEmbeddingTypeClaimInfo,
+  ManagedEmbeddingTypeClaimsInput,
+  ManagedEmbeddingTypeInfo,
+  ManagedEmbeddingTypeMutationResponse,
+  ReconcileManagedEmbeddingTypeClaimsInput,
+  UpdateManagedEmbeddingTypeInput,
+} from "../types/embeddingTypes";
+import type {
   ApplyDomainSchemaPlanInput,
   ApplyDomainSchemaPlanResponse,
   DeleteDomainSchemaInput,
@@ -1518,6 +1530,60 @@ export async function listManagedInferenceAttempts(
 ): Promise<ListManagedInferenceAttemptsResponse> {
   return invoke<ListManagedInferenceAttemptsResponse>(
     "admin_list_managed_inference_attempts",
+    { input },
+  );
+}
+
+export async function listManagedEmbeddingTypes(
+  input: ListManagedEmbeddingTypesInput = {},
+): Promise<ManagedEmbeddingTypeInfo[]> {
+  return invoke<ManagedEmbeddingTypeInfo[]>(
+    "admin_list_managed_embedding_types",
+    { input },
+  );
+}
+
+export async function createManagedEmbeddingType(
+  input: CreateManagedEmbeddingTypeInput,
+): Promise<ManagedEmbeddingTypeInfo> {
+  return invoke<ManagedEmbeddingTypeInfo>(
+    "admin_create_managed_embedding_type",
+    { input },
+  );
+}
+
+export async function updateManagedEmbeddingType(
+  input: UpdateManagedEmbeddingTypeInput,
+): Promise<ManagedEmbeddingTypeInfo> {
+  return invoke<ManagedEmbeddingTypeInfo>(
+    "admin_update_managed_embedding_type",
+    { input },
+  );
+}
+
+export async function manageEmbeddingTypeLifecycle(
+  input: ManagedEmbeddingTypeActionInput,
+): Promise<ManagedEmbeddingTypeMutationResponse> {
+  return invoke<ManagedEmbeddingTypeMutationResponse>(
+    "admin_manage_embedding_type_lifecycle",
+    { input },
+  );
+}
+
+export async function listManagedEmbeddingTypeClaims(
+  input: ManagedEmbeddingTypeClaimsInput,
+): Promise<ManagedEmbeddingTypeClaimInfo[]> {
+  return invoke<ManagedEmbeddingTypeClaimInfo[]>(
+    "admin_list_managed_embedding_type_claims",
+    { input },
+  );
+}
+
+export async function reconcileManagedEmbeddingTypeClaims(
+  input: ReconcileManagedEmbeddingTypeClaimsInput,
+): Promise<EmbeddingTypeOperationInfo> {
+  return invoke<EmbeddingTypeOperationInfo>(
+    "admin_reconcile_managed_embedding_type_claims",
     { input },
   );
 }

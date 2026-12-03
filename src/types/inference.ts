@@ -483,7 +483,6 @@ export type Phase3AuthorizationSummary = Readonly<{
   credentialId: string;
   state: string;
   priority: number;
-  etag: OpaquePhase3Etag;
 }>;
 
 export type Phase3ControlPlaneInput = Readonly<{

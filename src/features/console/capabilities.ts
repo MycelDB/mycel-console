@@ -222,6 +222,12 @@ export function canonicalCapabilityName(capabilityName: string): string {
     case "CAPABILITY_INFERENCE_CREDENTIAL_MANAGE":
     case "inference.credential.manage":
       return "inference.credential.manage";
+    case "CAPABILITY_INFERENCE_AUTHORIZATION_READ":
+    case "inference.authorization.read":
+      return "inference.authorization.read";
+    case "CAPABILITY_INFERENCE_AUTHORIZATION_MANAGE":
+    case "inference.authorization.manage":
+      return "inference.authorization.manage";
     case "CAPABILITY_INFERENCE_GRANT_MANAGE":
     case "inference.grant.manage":
       return "inference.grant.manage";

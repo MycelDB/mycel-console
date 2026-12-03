@@ -15,6 +15,7 @@ import {
 import { AnalyzerLifecycleController } from "./AnalyzerLifecycleController";
 import { EmbeddingDefinitionLifecycleController } from "./EmbeddingDefinitionLifecycleController";
 import { EmbeddingTypeLifecycleController } from "./EmbeddingTypeLifecycleController";
+import { InferenceAuthorizationLifecycleController } from "./InferenceAuthorizationLifecycleController";
 import { InferenceBudgetLifecycleController } from "./InferenceBudgetLifecycleController";
 import { InferenceProfileLifecycleController } from "./InferenceProfileLifecycleController";
 import type {
@@ -42,6 +43,7 @@ type Props = {
   canManageEmbeddingDefinitions?: boolean;
   canManageProfiles?: boolean;
   canManageBudgets?: boolean;
+  canManageAuthorization?: boolean;
   getControlPlaneService?: (
     input?: Phase3ControlPlaneInput,
   ) => Promise<Phase3ControlPlaneResponse>;
@@ -60,6 +62,7 @@ export function ManagedInferenceControlPlane({
   canManageEmbeddingDefinitions,
   canManageProfiles,
   canManageBudgets,
+  canManageAuthorization,
   getControlPlaneService = defaultGetControlPlane,
   createCredentialService = defaultCreateCredential,
   rotateCredentialService = defaultRotateCredential,
@@ -270,6 +273,12 @@ export function ManagedInferenceControlPlane({
         }}
       />
 
+      {canManageAuthorization !== undefined && (
+        <InferenceAuthorizationLifecycleController
+          scope={scope}
+          canManage={canManageAuthorization}
+        />
+      )}
       {canManageBudgets !== undefined && (
         <InferenceBudgetLifecycleController
           scope={scope}

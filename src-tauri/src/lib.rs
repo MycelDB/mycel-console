@@ -67,6 +67,14 @@ use commands::inference::{
     admin_summarize_inference_usage,
 };
 use commands::inference_attempts::admin_list_managed_inference_attempts;
+use commands::inference_authorization::{
+    admin_create_managed_inference_authorization_policy,
+    admin_create_managed_inference_credential_grant,
+    admin_expire_managed_inference_authorization_policy,
+    admin_list_managed_inference_authorization_policies,
+    admin_list_managed_inference_credential_grants,
+    admin_revoke_managed_inference_credential_grant,
+};
 use commands::inference_budgets::{
     admin_activate_managed_inference_budget_version, admin_create_managed_inference_budget,
     admin_create_managed_inference_budget_version, admin_get_managed_inference_budget_usage,
@@ -264,6 +272,12 @@ pub fn run() {
             admin_create_phase3_credential,
             admin_rotate_phase3_credential,
             admin_list_managed_inference_attempts,
+            admin_list_managed_inference_credential_grants,
+            admin_create_managed_inference_credential_grant,
+            admin_revoke_managed_inference_credential_grant,
+            admin_list_managed_inference_authorization_policies,
+            admin_create_managed_inference_authorization_policy,
+            admin_expire_managed_inference_authorization_policy,
             admin_list_managed_inference_budgets,
             admin_create_managed_inference_budget,
             admin_list_managed_inference_budget_versions,

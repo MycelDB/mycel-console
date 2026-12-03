@@ -141,7 +141,7 @@ export function roleCapabilities(role: string): string[] {
     case "semantic.admin":
       return ["semantic.search", "semantic.manage", "space.read", "domain.read", "inference.profile.read", "inference.audit.read"];
     case "inference.admin":
-      return ["inference.catalog.read", "inference.catalog.manage", "inference.profile.read", "inference.profile.manage", "inference.credential.read", "inference.credential.manage", "inference.grant.manage", "inference.policy.manage", "inference.audit.read"];
+      return ["inference.catalog.read", "inference.catalog.manage", "inference.profile.read", "inference.profile.manage", "inference.credential.read", "inference.credential.manage", "inference.authorization.read", "inference.authorization.manage", "inference.budget.read", "inference.budget.manage", "inference.grant.manage", "inference.policy.manage", "inference.audit.read"];
     case "automation.admin":
       return ["automation.read", "automation.manage", "automation.run", "space.read", "domain.read", "inference.profile.read", "inference.audit.read"];
     case "backup.operator":

@@ -46,7 +46,6 @@ pub struct Phase3AuthorizationSummary {
     pub credential_id: String,
     pub state: String,
     pub priority: i32,
-    pub etag: Vec<u8>,
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -245,7 +244,6 @@ pub async fn admin_get_phase3_control_plane(
                     "INFERENCE_AUTHORIZATION_STATE_",
                 ),
                 priority: value.priority,
-                etag: value.etag,
             })
             .collect(),
         policies: policies
@@ -258,7 +256,6 @@ pub async fn admin_get_phase3_control_plane(
                     "INFERENCE_AUTHORIZATION_STATE_",
                 ),
                 priority: value.priority,
-                etag: value.etag,
             })
             .collect(),
         unresolved_embedding_claims: claims
@@ -448,5 +445,17 @@ mod tests {
             ),
             "revoked"
         );
+    }
+
+    #[test]
+    fn authorization_overview_does_not_expose_etags() {
+        let value = serde_json::to_value(Phase3AuthorizationSummary {
+            resource_id: "grant-1".into(),
+            credential_id: "credential-1".into(),
+            state: "active".into(),
+            priority: 1,
+        })
+        .unwrap();
+        assert!(value.get("etag").is_none());
     }
 }

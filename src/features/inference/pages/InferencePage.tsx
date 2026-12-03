@@ -414,6 +414,9 @@ export function InferencePage({
   const canManageBudgets =
     canUseCapability(principalContext, "inference.budget.manage") ||
     canUseCapability(principalContext, "inference.admin");
+  const canManageAuthorization =
+    canUseCapability(principalContext, "inference.authorization.manage") ||
+    canUseCapability(principalContext, "inference.admin");
   const canManageEmbeddingTypes = canUseCapability(
     principalContext,
     "embedding.type.manage",
@@ -1231,6 +1234,7 @@ export function InferencePage({
           canManageCredentials={canManageCredentials}
           canManageProfiles={canManageProfiles}
           canManageBudgets={canManageBudgets}
+          canManageAuthorization={canManageAuthorization}
           canManageEmbeddingTypes={canManageEmbeddingTypes}
           canManageAnalyzers={canManageAnalyzers}
           canManageEmbeddingDefinitions={canManageEmbeddingDefinitions}

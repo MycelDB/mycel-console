@@ -170,6 +170,14 @@ import type {
   SummarizeUsageResponse,
 } from "../types/inference";
 import type {
+  CreateManagedInferenceAuthorizationPolicyInput,
+  CreateManagedInferenceCredentialGrantInput,
+  ListManagedInferenceAuthorizationInput,
+  ManagedInferenceAuthorizationActionInput,
+  ManagedInferenceAuthorizationPolicyInfo,
+  ManagedInferenceCredentialGrantInfo,
+} from "../types/inferenceAuthorization";
+import type {
   ActivateManagedInferenceBudgetVersionInput,
   ActivateManagedInferenceBudgetVersionResponse,
   CreateManagedInferenceBudgetInput,
@@ -1584,6 +1592,60 @@ export async function listManagedInferenceAttempts(
 ): Promise<ListManagedInferenceAttemptsResponse> {
   return invoke<ListManagedInferenceAttemptsResponse>(
     "admin_list_managed_inference_attempts",
+    { input },
+  );
+}
+
+export async function listManagedInferenceCredentialGrants(
+  input: ListManagedInferenceAuthorizationInput = {},
+): Promise<ManagedInferenceCredentialGrantInfo[]> {
+  return invoke<ManagedInferenceCredentialGrantInfo[]>(
+    "admin_list_managed_inference_credential_grants",
+    { input },
+  );
+}
+
+export async function createManagedInferenceCredentialGrant(
+  input: CreateManagedInferenceCredentialGrantInput,
+): Promise<ManagedInferenceCredentialGrantInfo> {
+  return invoke<ManagedInferenceCredentialGrantInfo>(
+    "admin_create_managed_inference_credential_grant",
+    { input },
+  );
+}
+
+export async function revokeManagedInferenceCredentialGrant(
+  input: ManagedInferenceAuthorizationActionInput,
+): Promise<ManagedInferenceCredentialGrantInfo> {
+  return invoke<ManagedInferenceCredentialGrantInfo>(
+    "admin_revoke_managed_inference_credential_grant",
+    { input },
+  );
+}
+
+export async function listManagedInferenceAuthorizationPolicies(
+  input: ListManagedInferenceAuthorizationInput = {},
+): Promise<ManagedInferenceAuthorizationPolicyInfo[]> {
+  return invoke<ManagedInferenceAuthorizationPolicyInfo[]>(
+    "admin_list_managed_inference_authorization_policies",
+    { input },
+  );
+}
+
+export async function createManagedInferenceAuthorizationPolicy(
+  input: CreateManagedInferenceAuthorizationPolicyInput,
+): Promise<ManagedInferenceAuthorizationPolicyInfo> {
+  return invoke<ManagedInferenceAuthorizationPolicyInfo>(
+    "admin_create_managed_inference_authorization_policy",
+    { input },
+  );
+}
+
+export async function expireManagedInferenceAuthorizationPolicy(
+  input: ManagedInferenceAuthorizationActionInput,
+): Promise<ManagedInferenceAuthorizationPolicyInfo> {
+  return invoke<ManagedInferenceAuthorizationPolicyInfo>(
+    "admin_expire_managed_inference_authorization_policy",
     { input },
   );
 }

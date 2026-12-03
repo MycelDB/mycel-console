@@ -90,7 +90,8 @@ use commands::lexical::{
     admin_rebuild_lexical_index, client_get_lexical_index_status, client_lexical_search,
 };
 use commands::phase3_control_plane::{
-    admin_create_phase3_credential, admin_get_phase3_control_plane, admin_rotate_phase3_credential,
+    admin_create_phase3_credential, admin_delete_phase3_credential, admin_get_phase3_control_plane,
+    admin_rotate_phase3_credential, admin_set_phase3_credential_status,
 };
 use commands::procedure_inference::{
     admin_get_procedure_inference_attempt, admin_list_procedure_inference_attempt_changes,
@@ -271,6 +272,8 @@ pub fn run() {
             admin_reconcile_managed_embedding_type_claims,
             admin_create_phase3_credential,
             admin_rotate_phase3_credential,
+            admin_set_phase3_credential_status,
+            admin_delete_phase3_credential,
             admin_list_managed_inference_attempts,
             admin_list_managed_inference_credential_grants,
             admin_create_managed_inference_credential_grant,

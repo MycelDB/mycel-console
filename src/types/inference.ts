@@ -462,11 +462,6 @@ export type ListManagedInferenceAttemptsResponse = Readonly<{
   nextPageToken: string;
 }>;
 
-declare const opaquePhase3EtagBrand: unique symbol;
-export type OpaquePhase3Etag = number[] & {
-  readonly [opaquePhase3EtagBrand]: never;
-};
-
 export type Phase3ResourceSummary = Readonly<{
   resourceId: string;
   key: string;
@@ -475,7 +470,23 @@ export type Phase3ResourceSummary = Readonly<{
   state: string;
   spaceId: string;
   domainId: string;
-  etag: OpaquePhase3Etag;
+}>;
+
+export type Phase3CredentialSummary = Readonly<{
+  inferenceCredentialId: string;
+  key: string;
+  displayName: string;
+  endpointId: string;
+  authType: "api_key" | "bearer" | "basic" | "none";
+  status: "active" | "disabled" | "revoked";
+  currentSecretVersion: string;
+  secretSuffix: string;
+  spaceId: string;
+  domainId: string;
+  createTime: string;
+  updateTime: string;
+  rotateTime: string;
+  revokeTime: string;
 }>;
 
 export type Phase3AuthorizationSummary = Readonly<{
@@ -493,7 +504,7 @@ export type Phase3ControlPlaneInput = Readonly<{
 
 export type Phase3ControlPlaneResponse = Readonly<{
   profiles: Phase3ResourceSummary[];
-  credentials: Phase3ResourceSummary[];
+  credentials: Phase3CredentialSummary[];
   budgets: Phase3ResourceSummary[];
   analyzers: Phase3ResourceSummary[];
   grants: Phase3AuthorizationSummary[];
@@ -517,9 +528,29 @@ export type RotatePhase3CredentialInput = Readonly<{
   spaceId: string;
   domainId?: string;
   inferenceCredentialId: string;
-  etag: OpaquePhase3Etag;
   secretValue: number[];
   idempotencyKey: string;
+}>;
+
+export type SetPhase3CredentialStatusInput = Readonly<{
+  spaceId: string;
+  domainId?: string;
+  inferenceCredentialId: string;
+  status: "active" | "disabled" | "revoked";
+  reason?: string;
+  idempotencyKey: string;
+}>;
+
+export type DeletePhase3CredentialInput = Readonly<{
+  spaceId: string;
+  domainId?: string;
+  inferenceCredentialId: string;
+  idempotencyKey: string;
+}>;
+
+export type DeletePhase3CredentialResponse = Readonly<{
+  inferenceCredentialId: string;
+  deleteTime: string;
 }>;
 
 export const isManagedInferenceAttemptTerminal = (

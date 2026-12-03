@@ -23,7 +23,9 @@ import {
   expireInferencePolicy as defaultExpireInferencePolicy,
   getPhase3ControlPlane as defaultGetPhase3ControlPlane,
   createPhase3Credential as defaultCreatePhase3Credential,
+  deletePhase3Credential as defaultDeletePhase3Credential,
   rotatePhase3Credential as defaultRotatePhase3Credential,
+  setPhase3CredentialStatus as defaultSetPhase3CredentialStatus,
   listInferenceCredentialGrants as defaultListInferenceCredentialGrants,
   listInferenceCredentials as defaultListInferenceCredentials,
   listInferencePackages as defaultListInferencePackages,
@@ -65,10 +67,13 @@ import type {
   ListManagedInferenceAttemptsResponse,
   ManagedInferenceAttemptInfo,
   CreatePhase3CredentialInput,
+  DeletePhase3CredentialInput,
+  DeletePhase3CredentialResponse,
   Phase3ControlPlaneInput,
   Phase3ControlPlaneResponse,
-  Phase3ResourceSummary,
+  Phase3CredentialSummary,
   RotatePhase3CredentialInput,
+  SetPhase3CredentialStatusInput,
   ListModelEndpointCapabilitiesInput,
   ListModelEndpointCapabilitiesResponse,
   ListModelEndpointsInput,
@@ -166,10 +171,16 @@ export type InferencePageProps = {
   ) => Promise<Phase3ControlPlaneResponse>;
   createPhase3CredentialService?: (
     input: CreatePhase3CredentialInput,
-  ) => Promise<Phase3ResourceSummary>;
+  ) => Promise<Phase3CredentialSummary>;
   rotatePhase3CredentialService?: (
     input: RotatePhase3CredentialInput,
-  ) => Promise<Phase3ResourceSummary>;
+  ) => Promise<Phase3CredentialSummary>;
+  setPhase3CredentialStatusService?: (
+    input: SetPhase3CredentialStatusInput,
+  ) => Promise<Phase3CredentialSummary>;
+  deletePhase3CredentialService?: (
+    input: DeletePhase3CredentialInput,
+  ) => Promise<DeletePhase3CredentialResponse>;
   listInferenceCredentialsService?: (
     input?: ListCredentialsInput,
   ) => Promise<ListCredentialsResponse>;
@@ -218,6 +229,8 @@ export function InferencePage({
   getPhase3ControlPlaneService = defaultGetPhase3ControlPlane,
   createPhase3CredentialService = defaultCreatePhase3Credential,
   rotatePhase3CredentialService = defaultRotatePhase3Credential,
+  setPhase3CredentialStatusService = defaultSetPhase3CredentialStatus,
+  deletePhase3CredentialService = defaultDeletePhase3Credential,
   createInferenceProfileService = defaultCreateInferenceProfile,
   listInferenceCredentialsService = defaultListInferenceCredentials,
   createInferenceCredentialService = defaultCreateInferenceCredential,
@@ -1241,6 +1254,8 @@ export function InferencePage({
           getControlPlaneService={getPhase3ControlPlaneService}
           createCredentialService={createPhase3CredentialService}
           rotateCredentialService={rotatePhase3CredentialService}
+          setCredentialStatusService={setPhase3CredentialStatusService}
+          deleteCredentialService={deletePhase3CredentialService}
         />
       )}
 

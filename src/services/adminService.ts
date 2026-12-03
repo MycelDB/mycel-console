@@ -132,6 +132,8 @@ import type {
   CredentialStatusInput,
   DeleteCredentialGrantResponse,
   DeleteCredentialInput,
+  DeletePhase3CredentialInput,
+  DeletePhase3CredentialResponse,
   DeleteCredentialResponse,
   DeleteInferencePolicyResponse,
   InferencePackageDocument,
@@ -149,7 +151,7 @@ import type {
   ListManagedInferenceAttemptsResponse,
   Phase3ControlPlaneInput,
   Phase3ControlPlaneResponse,
-  Phase3ResourceSummary,
+  Phase3CredentialSummary,
   ListInferencePoliciesInput,
   ListInferencePoliciesResponse,
   ListInferenceProfilesInput,
@@ -166,6 +168,7 @@ import type {
   ListVectorStoresResponse,
   RotateCredentialInput,
   RotatePhase3CredentialInput,
+  SetPhase3CredentialStatusInput,
   SummarizeUsageInput,
   SummarizeUsageResponse,
 } from "../types/inference";
@@ -1945,16 +1948,32 @@ export async function getPhase3ControlPlane(
 
 export async function createPhase3Credential(
   input: CreatePhase3CredentialInput,
-): Promise<Phase3ResourceSummary> {
-  return invoke<Phase3ResourceSummary>("admin_create_phase3_credential", {
+): Promise<Phase3CredentialSummary> {
+  return invoke<Phase3CredentialSummary>("admin_create_phase3_credential", {
     input,
   });
 }
 
 export async function rotatePhase3Credential(
   input: RotatePhase3CredentialInput,
-): Promise<Phase3ResourceSummary> {
-  return invoke<Phase3ResourceSummary>("admin_rotate_phase3_credential", {
+): Promise<Phase3CredentialSummary> {
+  return invoke<Phase3CredentialSummary>("admin_rotate_phase3_credential", {
+    input,
+  });
+}
+
+export async function setPhase3CredentialStatus(
+  input: SetPhase3CredentialStatusInput,
+): Promise<Phase3CredentialSummary> {
+  return invoke<Phase3CredentialSummary>("admin_set_phase3_credential_status", {
+    input,
+  });
+}
+
+export async function deletePhase3Credential(
+  input: DeletePhase3CredentialInput,
+): Promise<DeletePhase3CredentialResponse> {
+  return invoke<DeletePhase3CredentialResponse>("admin_delete_phase3_credential", {
     input,
   });
 }

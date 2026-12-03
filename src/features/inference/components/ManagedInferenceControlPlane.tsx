@@ -9,8 +9,10 @@ import {
 } from "../../../components/typography";
 import {
   createPhase3Credential as defaultCreateCredential,
+  deletePhase3Credential as defaultDeleteCredential,
   getPhase3ControlPlane as defaultGetControlPlane,
   rotatePhase3Credential as defaultRotateCredential,
+  setPhase3CredentialStatus as defaultSetCredentialStatus,
 } from "../../../services/adminService";
 import { AnalyzerLifecycleController } from "./AnalyzerLifecycleController";
 import { EmbeddingDefinitionLifecycleController } from "./EmbeddingDefinitionLifecycleController";
@@ -20,10 +22,13 @@ import { InferenceBudgetLifecycleController } from "./InferenceBudgetLifecycleCo
 import { InferenceProfileLifecycleController } from "./InferenceProfileLifecycleController";
 import type {
   CreatePhase3CredentialInput,
+  DeletePhase3CredentialInput,
+  DeletePhase3CredentialResponse,
   Phase3ControlPlaneInput,
   Phase3ControlPlaneResponse,
-  Phase3ResourceSummary,
+  Phase3CredentialSummary,
   RotatePhase3CredentialInput,
+  SetPhase3CredentialStatusInput,
 } from "../../../types/inference";
 
 const emptyResponse: Phase3ControlPlaneResponse = {
@@ -49,10 +54,16 @@ type Props = {
   ) => Promise<Phase3ControlPlaneResponse>;
   createCredentialService?: (
     input: CreatePhase3CredentialInput,
-  ) => Promise<Phase3ResourceSummary>;
+  ) => Promise<Phase3CredentialSummary>;
   rotateCredentialService?: (
     input: RotatePhase3CredentialInput,
-  ) => Promise<Phase3ResourceSummary>;
+  ) => Promise<Phase3CredentialSummary>;
+  setCredentialStatusService?: (
+    input: SetPhase3CredentialStatusInput,
+  ) => Promise<Phase3CredentialSummary>;
+  deleteCredentialService?: (
+    input: DeletePhase3CredentialInput,
+  ) => Promise<DeletePhase3CredentialResponse>;
 };
 
 export function ManagedInferenceControlPlane({
@@ -66,6 +77,8 @@ export function ManagedInferenceControlPlane({
   getControlPlaneService = defaultGetControlPlane,
   createCredentialService = defaultCreateCredential,
   rotateCredentialService = defaultRotateCredential,
+  setCredentialStatusService = defaultSetCredentialStatus,
+  deleteCredentialService = defaultDeleteCredential,
 }: Props) {
   const [scope, setScope] = useState({ spaceId: "", domainId: "" });
   const [includeInactive, setIncludeInactive] = useState(false);
@@ -74,7 +87,13 @@ export function ManagedInferenceControlPlane({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [rotating, setRotating] = useState<Phase3ResourceSummary | null>(null);
+  const [rotating, setRotating] = useState<Phase3CredentialSummary | null>(null);
+  const [pendingCredentialAction, setPendingCredentialAction] = useState<{
+    credential: Phase3CredentialSummary;
+    action: "enable" | "disable" | "revoke" | "delete";
+  } | null>(null);
+  const [credentialActionReason, setCredentialActionReason] = useState("");
+  const [credentialActionConfirmed, setCredentialActionConfirmed] = useState(false);
   const [secretValue, setSecretValue] = useState("");
   const [credential, setCredential] = useState({
     inferenceCredentialId: "",
@@ -118,8 +137,18 @@ export function ManagedInferenceControlPlane({
   );
 
   async function submitCredential() {
-    if (!scope.spaceId.trim() || !credential.key.trim() || !credential.endpointId.trim() || !secretValue) {
-      setError("Space, key, endpoint, and secret are required.");
+    const secretRequired = credential.authType !== "none";
+    if (
+      !scope.spaceId.trim() ||
+      !credential.key.trim() ||
+      !credential.endpointId.trim() ||
+      (secretRequired && !secretValue)
+    ) {
+      setError(
+        secretRequired
+          ? "Space, key, endpoint, and secret are required."
+          : "Space, key, and endpoint are required.",
+      );
       return;
     }
     setLoading(true);
@@ -136,7 +165,11 @@ export function ManagedInferenceControlPlane({
         secretValue: secretBytes,
         idempotencyKey: newIdentity(),
       });
-      setMessage("Credential created. Secret material was cleared from the form.");
+      setMessage(
+        secretRequired
+          ? "Credential created. Secret material was cleared from the form."
+          : "Credential-free inference credential created.",
+      );
       setCreateOpen(false);
       setCredential({
         inferenceCredentialId: "",
@@ -166,8 +199,7 @@ export function ManagedInferenceControlPlane({
       await rotateCredentialService({
         spaceId: rotating.spaceId,
         domainId: rotating.domainId,
-        inferenceCredentialId: rotating.resourceId,
-        etag: rotating.etag,
+        inferenceCredentialId: rotating.inferenceCredentialId,
         secretValue: secretBytes,
         idempotencyKey: newIdentity(),
       });
@@ -179,6 +211,99 @@ export function ManagedInferenceControlPlane({
     } finally {
       secretBytes.fill(0);
       setSecretValue("");
+      setLoading(false);
+    }
+  }
+
+  function toggleCreateCredential() {
+    setSecretValue("");
+    setRotating(null);
+    setPendingCredentialAction(null);
+    setCredentialActionReason("");
+    setCredentialActionConfirmed(false);
+    setCredential({
+      inferenceCredentialId: "",
+      key: "",
+      displayName: "",
+      endpointId: "",
+      authType: "bearer",
+    });
+    setCreateOpen((value) => !value);
+  }
+
+  function openCredentialAction(
+    target: Phase3CredentialSummary,
+    action: "enable" | "disable" | "revoke" | "delete",
+  ) {
+    setCreateOpen(false);
+    setRotating(null);
+    setSecretValue("");
+    setPendingCredentialAction({ credential: target, action });
+    setCredentialActionReason("");
+    setCredentialActionConfirmed(false);
+    setError("");
+  }
+
+  async function submitCredentialAction() {
+    if (!pendingCredentialAction) return;
+    const { credential: target, action } = pendingCredentialAction;
+    const reason = credentialActionReason.trim();
+    if (!credentialActionConfirmed) {
+      setError("Explicit credential lifecycle confirmation is required.");
+      return;
+    }
+    if (reason.length > 512) {
+      setError("Credential lifecycle reasons must not exceed 512 characters.");
+      return;
+    }
+    if (action === "revoke" && !reason) {
+      setError("Credential revocation requires a reason.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    setMessage("");
+    try {
+      if (action === "delete") {
+        await deleteCredentialService({
+          spaceId: target.spaceId,
+          domainId: target.domainId,
+          inferenceCredentialId: target.inferenceCredentialId,
+          idempotencyKey: newIdentity(),
+        });
+        setMessage(
+          `Credential ${target.key} deleted and its secret versions erased.`,
+        );
+      } else {
+        const status =
+          action === "enable"
+            ? "active"
+            : action === "disable"
+              ? "disabled"
+              : "revoked";
+        await setCredentialStatusService({
+          spaceId: target.spaceId,
+          domainId: target.domainId,
+          inferenceCredentialId: target.inferenceCredentialId,
+          status,
+          reason,
+          idempotencyKey: newIdentity(),
+        });
+        const pastTense =
+          action === "enable"
+            ? "enabled"
+            : action === "disable"
+              ? "disabled"
+              : "revoked";
+        setMessage(`Credential ${target.key} ${pastTense}.`);
+      }
+      setPendingCredentialAction(null);
+      setCredentialActionReason("");
+      setCredentialActionConfirmed(false);
+      await load();
+    } catch (caught) {
+      setError(errorText(caught, `Failed to ${action} credential`));
+    } finally {
       setLoading(false);
     }
   }
@@ -200,7 +325,7 @@ export function ManagedInferenceControlPlane({
             {loading ? "Refreshing…" : "Refresh"}
           </Button>
           {canManageCredentials && (
-            <Button variant="secondary" onClick={() => setCreateOpen((value) => !value)}>
+            <Button variant="secondary" onClick={toggleCreateCredential}>
               {createOpen ? "Cancel managed credential" : "Create managed credential"}
             </Button>
           )}
@@ -240,14 +365,24 @@ export function ManagedInferenceControlPlane({
           <LabeledInput label="Endpoint ID" value={credential.endpointId} onChange={(endpointId) => setCredential((value) => ({ ...value, endpointId }))} />
           <label className="space-y-1 text-sm">
             <span>Authentication type</span>
-            <select className={`w-full rounded-md border px-3 py-2 ${themeClasses.border.input} ${themeClasses.form.input}`} value={credential.authType} onChange={(event) => setCredential((value) => ({ ...value, authType: event.target.value as CreatePhase3CredentialInput["authType"] }))}>
+            <select className={`w-full rounded-md border px-3 py-2 ${themeClasses.border.input} ${themeClasses.form.input}`} value={credential.authType} onChange={(event) => {
+              const authType = event.target.value as CreatePhase3CredentialInput["authType"];
+              setCredential((value) => ({ ...value, authType }));
+              if (authType === "none") setSecretValue("");
+            }}>
               <option value="bearer">Bearer</option>
               <option value="api_key">API key</option>
               <option value="basic">Basic</option>
               <option value="none">None</option>
             </select>
           </label>
-          <LabeledInput label="Secret (write-only)" type="password" value={secretValue} onChange={setSecretValue} autoComplete="new-password" />
+          {credential.authType === "none" ? (
+            <Text intent="muted" size="sm">
+              Credential-free authentication stores no secret material.
+            </Text>
+          ) : (
+            <LabeledInput label="Secret (write-only)" type="password" value={secretValue} onChange={setSecretValue} autoComplete="new-password" />
+          )}
           <div className="flex items-end">
             <Button onClick={() => void submitCredential()} disabled={loading}>Create and clear secret</Button>
           </div>
@@ -264,13 +399,59 @@ export function ManagedInferenceControlPlane({
         </div>
       )}
 
-      <ResourceTable
-        resources={data.credentials}
-        canRotate={canManageCredentials}
-        onRotate={(resource) => {
-          setRotating(resource);
+      {pendingCredentialAction && (
+        <div className={`space-y-3 rounded-lg border ${themeClasses.border.default} p-4`}>
+          <Text className="font-medium">
+            {formatEnumLabel(pendingCredentialAction.action)} credential {pendingCredentialAction.credential.key}
+          </Text>
+          {pendingCredentialAction.action !== "delete" && (
+            <LabeledInput
+              label="Credential lifecycle reason"
+              value={credentialActionReason}
+              onChange={setCredentialActionReason}
+              maxLength={512}
+            />
+          )}
+          <label className="flex items-start gap-2 text-sm text-rose-700 dark:text-rose-300">
+            <input
+              type="checkbox"
+              checked={credentialActionConfirmed}
+              onChange={(event) => setCredentialActionConfirmed(event.target.checked)}
+            />
+            {pendingCredentialAction.action === "delete"
+              ? "I reviewed credential grants, profile routes, and active attempts and understand deletion erases all retained secret versions."
+              : "I reviewed the credential scope and understand this changes current provider authorization immediately."}
+          </label>
+          <div className="flex gap-2">
+            <Button onClick={() => void submitCredentialAction()} disabled={loading}>
+              Confirm {pendingCredentialAction.action}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setPendingCredentialAction(null);
+                setCredentialActionReason("");
+                setCredentialActionConfirmed(false);
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <CredentialTable
+        credentials={data.credentials}
+        canManage={canManageCredentials}
+        onRotate={(target) => {
+          setCreateOpen(false);
+          setRotating(target);
+          setPendingCredentialAction(null);
+          setCredentialActionReason("");
+          setCredentialActionConfirmed(false);
           setSecretValue("");
         }}
+        onAction={openCredentialAction}
       />
 
       {canManageAuthorization !== undefined && (
@@ -307,20 +488,94 @@ export function ManagedInferenceControlPlane({
   );
 }
 
-function ResourceTable({ resources, canRotate, onRotate }: { resources: Phase3ResourceSummary[]; canRotate: boolean; onRotate: (resource: Phase3ResourceSummary) => void }) {
-  if (resources.length === 0) return <Text intent="muted">No managed credentials match this scope.</Text>;
+function CredentialTable({
+  credentials,
+  canManage,
+  onRotate,
+  onAction,
+}: {
+  credentials: Phase3CredentialSummary[];
+  canManage: boolean;
+  onRotate: (credential: Phase3CredentialSummary) => void;
+  onAction: (
+    credential: Phase3CredentialSummary,
+    action: "enable" | "disable" | "revoke" | "delete",
+  ) => void;
+}) {
+  if (credentials.length === 0) {
+    return <Text intent="muted">No managed credentials match this scope.</Text>;
+  }
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full text-sm" aria-label="Managed inference credentials">
-        <thead><tr className="text-left"><th className="p-2">Credential</th><th className="p-2">State</th><th className="p-2">Secret version</th><th className="p-2">Scope</th>{canRotate && <th className="p-2">Action</th>}</tr></thead>
+        <thead>
+          <tr className="text-left">
+            <th className="p-2">Credential</th>
+            <th className="p-2">Status</th>
+            <th className="p-2">Authentication</th>
+            <th className="p-2">Secret version</th>
+            <th className="p-2">Scope</th>
+            {canManage && <th className="p-2">Actions</th>}
+          </tr>
+        </thead>
         <tbody>
-          {resources.map((resource) => (
-            <tr key={resource.resourceId} className={`border-t ${themeClasses.border.default}`}>
-              <td className="p-2"><div>{resource.displayName || resource.key}</div><div className="font-mono text-xs">{resource.resourceId}</div></td>
-              <td className="p-2">{formatEnumLabel(resource.state)}</td>
-              <td className="p-2">{resource.activeVersionId || "—"}</td>
-              <td className="p-2 font-mono text-xs">{resource.spaceId}{resource.domainId ? ` / ${resource.domainId}` : ""}</td>
-              {canRotate && <td className="p-2"><Button variant="secondary" onClick={() => onRotate(resource)}>Rotate</Button></td>}
+          {credentials.map((credential) => (
+            <tr
+              key={credential.inferenceCredentialId}
+              className={`border-t ${themeClasses.border.default}`}
+            >
+              <td className="p-2">
+                <div>{credential.displayName || credential.key}</div>
+                <div className="font-mono text-xs">
+                  {credential.inferenceCredentialId}
+                </div>
+                <div className="font-mono text-xs">
+                  endpoint {credential.endpointId}
+                </div>
+              </td>
+              <td className="p-2">{formatEnumLabel(credential.status)}</td>
+              <td className="p-2">{formatEnumLabel(credential.authType)}</td>
+              <td className="p-2">
+                {credential.currentSecretVersion === "0"
+                  ? "—"
+                  : credential.currentSecretVersion}
+                {credential.secretSuffix ? ` · …${credential.secretSuffix}` : ""}
+              </td>
+              <td className="p-2 font-mono text-xs">
+                {credential.spaceId || "system"}
+                {credential.domainId ? ` / ${credential.domainId}` : ""}
+              </td>
+              {canManage && (
+                <td className="p-2">
+                  <div className="flex flex-wrap gap-2">
+                    {credential.authType !== "none" && credential.status !== "revoked" && (
+                      <Button variant="secondary" onClick={() => onRotate(credential)}>
+                        Rotate
+                      </Button>
+                    )}
+                    {credential.status === "active" && (
+                      <Button variant="secondary" onClick={() => onAction(credential, "disable")}>
+                        Disable
+                      </Button>
+                    )}
+                    {credential.status === "disabled" && (
+                      <Button variant="secondary" onClick={() => onAction(credential, "enable")}>
+                        Enable
+                      </Button>
+                    )}
+                    {credential.status !== "revoked" && (
+                      <Button variant="secondary" onClick={() => onAction(credential, "revoke")}>
+                        Revoke
+                      </Button>
+                    )}
+                    {credential.status === "revoked" && (
+                      <Button variant="secondary" onClick={() => onAction(credential, "delete")}>
+                        Delete
+                      </Button>
+                    )}
+                  </div>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -329,11 +584,11 @@ function ResourceTable({ resources, canRotate, onRotate }: { resources: Phase3Re
   );
 }
 
-function LabeledInput({ label, value, onChange, type = "text", autoComplete }: { label: string; value: string; onChange: (value: string) => void; type?: string; autoComplete?: string }) {
+function LabeledInput({ label, value, onChange, type = "text", autoComplete, maxLength }: { label: string; value: string; onChange: (value: string) => void; type?: string; autoComplete?: string; maxLength?: number }) {
   return (
     <label className="space-y-1 text-sm">
       <span>{label}</span>
-      <Input type={type} value={value} autoComplete={autoComplete} onChange={(event) => onChange(event.target.value)} />
+      <Input type={type} value={value} autoComplete={autoComplete} maxLength={maxLength} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
 }

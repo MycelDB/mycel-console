@@ -99,6 +99,11 @@ function renderPage(
         vectorStoreCount: 1,
         capabilityCount: 2,
       }),
+    listManagedInferenceCatalogResourcesService: jest.fn().mockResolvedValue([]),
+    createManagedInferenceCatalogResourceService: jest.fn(),
+    listManagedInferenceCatalogVersionsService: jest.fn().mockResolvedValue([]),
+    createManagedInferenceCatalogVersionService: jest.fn(),
+    manageInferenceCatalogVersionService: jest.fn(),
     listModelEndpointsService: jest.fn().mockResolvedValue({
       modelEndpoints: [
         {
@@ -1281,7 +1286,7 @@ test("refresh invokes the selected catalog service", async () => {
   await screen.findByText("openai/gpt-5.6-terra");
   await userEvent.click(screen.getByRole("tab", { name: "Endpoints" }));
   await screen.findByText("Openai Compatible");
-  await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
+  await userEvent.click(screen.getByRole("button", { name: /^refresh$/i }));
 
   await waitFor(() =>
     expect(services.listModelEndpointsService).toHaveBeenCalledTimes(2),
@@ -1289,7 +1294,7 @@ test("refresh invokes the selected catalog service", async () => {
 });
 
 test("keeps inference catalog readable while hiding package import without manage capability", async () => {
-  renderPage({
+  const services = renderPage({
     principalContext: {
       session: {
         addr: "127.0.0.1:19091",
@@ -1310,6 +1315,19 @@ test("keeps inference catalog readable while hiding package import without manag
   expect(
     screen.queryByRole("button", { name: /import package json/i }),
   ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("region", { name: "Managed inference catalog lifecycle" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Create catalog resource" }),
+  ).not.toBeInTheDocument();
+  expect(
+    services.listManagedInferenceCatalogResourcesService,
+  ).toHaveBeenCalledWith({
+    spaceId: "",
+    domainId: "",
+    resourceKind: "endpoint",
+  });
 });
 
 test("imports package JSON and shows summary", async () => {

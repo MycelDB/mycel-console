@@ -80,6 +80,11 @@ use commands::inference_budgets::{
     admin_create_managed_inference_budget_version, admin_get_managed_inference_budget_usage,
     admin_list_managed_inference_budget_versions, admin_list_managed_inference_budgets,
 };
+use commands::inference_catalog::{
+    admin_create_managed_inference_catalog_resource,
+    admin_create_managed_inference_catalog_version, admin_list_managed_inference_catalog_resources,
+    admin_list_managed_inference_catalog_versions, admin_manage_inference_catalog_version,
+};
 use commands::inference_profiles::{
     admin_create_managed_inference_profile, admin_create_managed_inference_profile_version,
     admin_delete_managed_inference_profile, admin_list_managed_inference_profile_usage,
@@ -287,6 +292,11 @@ pub fn run() {
             admin_create_managed_inference_budget_version,
             admin_activate_managed_inference_budget_version,
             admin_get_managed_inference_budget_usage,
+            admin_list_managed_inference_catalog_resources,
+            admin_create_managed_inference_catalog_resource,
+            admin_list_managed_inference_catalog_versions,
+            admin_create_managed_inference_catalog_version,
+            admin_manage_inference_catalog_version,
             admin_list_managed_inference_profiles,
             admin_create_managed_inference_profile,
             admin_list_managed_inference_profile_versions,

@@ -193,6 +193,16 @@ import type {
   ManagedInferenceBudgetVersionsInput,
 } from "../types/inferenceBudgets";
 import type {
+  CreateManagedInferenceCatalogResourceInput,
+  CreateManagedInferenceCatalogVersionInput,
+  ManageInferenceCatalogVersionInput,
+  ManagedInferenceCatalogMutationResponse,
+  ManagedInferenceCatalogResourceInfo,
+  ManagedInferenceCatalogScopeInput,
+  ManagedInferenceCatalogVersionInfo,
+  ManagedInferenceCatalogVersionsInput,
+} from "../types/inferenceCatalog";
+import type {
   CreateManagedInferenceProfileInput,
   CreateManagedInferenceProfileVersionInput,
   DeleteManagedInferenceProfileInput,
@@ -1703,6 +1713,51 @@ export async function getManagedInferenceBudgetUsage(
 ): Promise<ManagedInferenceBudgetUsageInfo> {
   return invoke<ManagedInferenceBudgetUsageInfo>(
     "admin_get_managed_inference_budget_usage",
+    { input },
+  );
+}
+
+export async function listManagedInferenceCatalogResources(
+  input: ManagedInferenceCatalogScopeInput,
+): Promise<ManagedInferenceCatalogResourceInfo[]> {
+  return invoke<ManagedInferenceCatalogResourceInfo[]>(
+    "admin_list_managed_inference_catalog_resources",
+    { input },
+  );
+}
+
+export async function createManagedInferenceCatalogResource(
+  input: CreateManagedInferenceCatalogResourceInput,
+): Promise<ManagedInferenceCatalogMutationResponse> {
+  return invoke<ManagedInferenceCatalogMutationResponse>(
+    "admin_create_managed_inference_catalog_resource",
+    { input },
+  );
+}
+
+export async function listManagedInferenceCatalogVersions(
+  input: ManagedInferenceCatalogVersionsInput,
+): Promise<ManagedInferenceCatalogVersionInfo[]> {
+  return invoke<ManagedInferenceCatalogVersionInfo[]>(
+    "admin_list_managed_inference_catalog_versions",
+    { input },
+  );
+}
+
+export async function createManagedInferenceCatalogVersion(
+  input: CreateManagedInferenceCatalogVersionInput,
+): Promise<ManagedInferenceCatalogVersionInfo> {
+  return invoke<ManagedInferenceCatalogVersionInfo>(
+    "admin_create_managed_inference_catalog_version",
+    { input },
+  );
+}
+
+export async function manageInferenceCatalogVersion(
+  input: ManageInferenceCatalogVersionInput,
+): Promise<ManagedInferenceCatalogMutationResponse> {
+  return invoke<ManagedInferenceCatalogMutationResponse>(
+    "admin_manage_inference_catalog_version",
     { input },
   );
 }

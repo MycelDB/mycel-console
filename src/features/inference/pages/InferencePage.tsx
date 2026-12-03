@@ -4,6 +4,7 @@ import { PageHeader } from "../../../components/layout/PageHeader";
 import {
   Button,
   Alert,
+  Input,
   ConfirmationDialog,
   ErrorGroup,
   errorMessage,
@@ -14,6 +15,8 @@ import {
 import { canUseCapability, type ConsolePrincipalContext } from "../../console";
 import {
   applyInferencePackage as defaultApplyInferencePackage,
+  createManagedInferenceCatalogResource as defaultCreateManagedInferenceCatalogResource,
+  createManagedInferenceCatalogVersion as defaultCreateManagedInferenceCatalogVersion,
   createInferenceCredential as defaultCreateInferenceCredential,
   createInferenceCredentialGrant as defaultCreateInferenceCredentialGrant,
   createInferencePolicy as defaultCreateInferencePolicy,
@@ -32,6 +35,9 @@ import {
   listInferencePolicies as defaultListInferencePolicies,
   listInferenceProfiles as defaultListInferenceProfiles,
   listManagedInferenceAttempts as defaultListManagedInferenceAttempts,
+  listManagedInferenceCatalogResources as defaultListManagedInferenceCatalogResources,
+  listManagedInferenceCatalogVersions as defaultListManagedInferenceCatalogVersions,
+  manageInferenceCatalogVersion as defaultManageInferenceCatalogVersion,
   listDomains as defaultListDomains,
   listSpaces as defaultListSpaces,
   listModelEndpointCapabilities as defaultListModelEndpointCapabilities,
@@ -84,6 +90,16 @@ import type {
   ModelEndpointInfo,
 } from "../../../types/inference";
 import type {
+  CreateManagedInferenceCatalogResourceInput,
+  CreateManagedInferenceCatalogVersionInput,
+  ManageInferenceCatalogVersionInput,
+  ManagedInferenceCatalogMutationResponse,
+  ManagedInferenceCatalogResourceInfo,
+  ManagedInferenceCatalogScopeInput,
+  ManagedInferenceCatalogVersionInfo,
+  ManagedInferenceCatalogVersionsInput,
+} from "../../../types/inferenceCatalog";
+import type {
   ListDomainsInput,
   ListDomainsResponse,
   DomainInfo,
@@ -101,6 +117,7 @@ import { ModelEndpointTable } from "../components/ModelEndpointTable";
 import { CatalogDetailDrawer } from "../components/CatalogDetailDrawer";
 import { InferenceSetupSection } from "../components/InferenceSetupSection";
 import { InferenceAttemptTable } from "../components/InferenceAttemptTable";
+import { InferenceCatalogLifecycleController } from "../components/InferenceCatalogLifecycleController";
 import { ManagedInferenceControlPlane } from "../components/ManagedInferenceControlPlane";
 import { OpenAIWizard } from "../components/OpenAIWizard";
 import { SelectField } from "../components/InferenceFormControls";
@@ -157,6 +174,21 @@ export type InferencePageProps = {
   applyInferencePackageService?: (
     input: InferencePackageDocument,
   ) => Promise<ApplyInferencePackageResponse>;
+  listManagedInferenceCatalogResourcesService?: (
+    input: ManagedInferenceCatalogScopeInput,
+  ) => Promise<ManagedInferenceCatalogResourceInfo[]>;
+  createManagedInferenceCatalogResourceService?: (
+    input: CreateManagedInferenceCatalogResourceInput,
+  ) => Promise<ManagedInferenceCatalogMutationResponse>;
+  listManagedInferenceCatalogVersionsService?: (
+    input: ManagedInferenceCatalogVersionsInput,
+  ) => Promise<ManagedInferenceCatalogVersionInfo[]>;
+  createManagedInferenceCatalogVersionService?: (
+    input: CreateManagedInferenceCatalogVersionInput,
+  ) => Promise<ManagedInferenceCatalogVersionInfo>;
+  manageInferenceCatalogVersionService?: (
+    input: ManageInferenceCatalogVersionInput,
+  ) => Promise<ManagedInferenceCatalogMutationResponse>;
   listInferenceProfilesService?: (
     input?: ListInferenceProfilesInput,
   ) => Promise<ListInferenceProfilesResponse>;
@@ -224,6 +256,11 @@ export function InferencePage({
   listModelsService = defaultListModels,
   listModelEndpointCapabilitiesService = defaultListModelEndpointCapabilities,
   applyInferencePackageService = defaultApplyInferencePackage,
+  listManagedInferenceCatalogResourcesService = defaultListManagedInferenceCatalogResources,
+  createManagedInferenceCatalogResourceService = defaultCreateManagedInferenceCatalogResource,
+  listManagedInferenceCatalogVersionsService = defaultListManagedInferenceCatalogVersions,
+  createManagedInferenceCatalogVersionService = defaultCreateManagedInferenceCatalogVersion,
+  manageInferenceCatalogVersionService = defaultManageInferenceCatalogVersion,
   listInferenceProfilesService = defaultListInferenceProfiles,
   listManagedInferenceAttemptsService = defaultListManagedInferenceAttempts,
   getPhase3ControlPlaneService = defaultGetPhase3ControlPlane,
@@ -272,6 +309,10 @@ export function InferencePage({
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
   const catalogRequestId = useRef(0);
   const [includeDisabledCatalog, setIncludeDisabledCatalog] = useState(false);
+  const [managedCatalogScope, setManagedCatalogScope] = useState({
+    spaceId: "",
+    domainId: "",
+  });
   const [operationFilter, setOperationFilter] = useState("");
   const modelCounts = useMemo(
     () => countModelsByKind(models, includeDisabledCatalog),
@@ -414,10 +455,16 @@ export function InferencePage({
     operation: "chat",
     purpose: "automation",
   });
+  const canViewManagedCatalog = canUseCapability(
+    principalContext,
+    "inference.catalog.read",
+  );
   const canImportPackages = canUseCapability(
     principalContext,
     "inference.catalog.manage",
   );
+  const canManageCatalog =
+    canImportPackages || canUseCapability(principalContext, "inference.admin");
   const canManageProfiles =
     canUseCapability(principalContext, "inference.profile.manage") ||
     canUseCapability(principalContext, "inference.admin");
@@ -1257,6 +1304,49 @@ export function InferencePage({
           setCredentialStatusService={setPhase3CredentialStatusService}
           deleteCredentialService={deletePhase3CredentialService}
         />
+      )}
+
+      {section === "models" && canViewManagedCatalog && (
+        <section
+          aria-label="Replacement inference catalog scope"
+          className={`space-y-4 rounded-xl border ${themeClasses.border.default} ${themeClasses.surface.panel} p-4`}
+        >
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="space-y-1 text-sm">
+              <span>Replacement catalog space scope</span>
+              <Input
+                value={managedCatalogScope.spaceId}
+                onChange={(event) =>
+                  setManagedCatalogScope((current) => ({
+                    ...current,
+                    spaceId: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <label className="space-y-1 text-sm">
+              <span>Replacement catalog domain scope</span>
+              <Input
+                value={managedCatalogScope.domainId}
+                onChange={(event) =>
+                  setManagedCatalogScope((current) => ({
+                    ...current,
+                    domainId: event.target.value,
+                  }))
+                }
+              />
+            </label>
+          </div>
+          <InferenceCatalogLifecycleController
+            scope={managedCatalogScope}
+            canManage={canManageCatalog}
+            listResourcesService={listManagedInferenceCatalogResourcesService}
+            createResourceService={createManagedInferenceCatalogResourceService}
+            listVersionsService={listManagedInferenceCatalogVersionsService}
+            createVersionService={createManagedInferenceCatalogVersionService}
+            manageVersionService={manageInferenceCatalogVersionService}
+          />
+        </section>
       )}
 
       <Tabs

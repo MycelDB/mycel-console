@@ -11,6 +11,7 @@ pub mod embedding_definitions;
 pub mod embedding_types;
 pub mod inference;
 pub mod inference_attempts;
+pub mod inference_budgets;
 pub mod inference_profiles;
 pub mod lexical;
 pub mod phase3_control_plane;

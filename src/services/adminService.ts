@@ -170,6 +170,18 @@ import type {
   SummarizeUsageResponse,
 } from "../types/inference";
 import type {
+  ActivateManagedInferenceBudgetVersionInput,
+  ActivateManagedInferenceBudgetVersionResponse,
+  CreateManagedInferenceBudgetInput,
+  CreateManagedInferenceBudgetVersionInput,
+  GetManagedInferenceBudgetUsageInput,
+  ListManagedInferenceBudgetsInput,
+  ManagedInferenceBudgetInfo,
+  ManagedInferenceBudgetUsageInfo,
+  ManagedInferenceBudgetVersionInfo,
+  ManagedInferenceBudgetVersionsInput,
+} from "../types/inferenceBudgets";
+import type {
   CreateManagedInferenceProfileInput,
   CreateManagedInferenceProfileVersionInput,
   DeleteManagedInferenceProfileInput,
@@ -1572,6 +1584,60 @@ export async function listManagedInferenceAttempts(
 ): Promise<ListManagedInferenceAttemptsResponse> {
   return invoke<ListManagedInferenceAttemptsResponse>(
     "admin_list_managed_inference_attempts",
+    { input },
+  );
+}
+
+export async function listManagedInferenceBudgets(
+  input: ListManagedInferenceBudgetsInput = {},
+): Promise<ManagedInferenceBudgetInfo[]> {
+  return invoke<ManagedInferenceBudgetInfo[]>(
+    "admin_list_managed_inference_budgets",
+    { input },
+  );
+}
+
+export async function createManagedInferenceBudget(
+  input: CreateManagedInferenceBudgetInput,
+): Promise<ManagedInferenceBudgetInfo> {
+  return invoke<ManagedInferenceBudgetInfo>(
+    "admin_create_managed_inference_budget",
+    { input },
+  );
+}
+
+export async function listManagedInferenceBudgetVersions(
+  input: ManagedInferenceBudgetVersionsInput,
+): Promise<ManagedInferenceBudgetVersionInfo[]> {
+  return invoke<ManagedInferenceBudgetVersionInfo[]>(
+    "admin_list_managed_inference_budget_versions",
+    { input },
+  );
+}
+
+export async function createManagedInferenceBudgetVersion(
+  input: CreateManagedInferenceBudgetVersionInput,
+): Promise<ManagedInferenceBudgetVersionInfo> {
+  return invoke<ManagedInferenceBudgetVersionInfo>(
+    "admin_create_managed_inference_budget_version",
+    { input },
+  );
+}
+
+export async function activateManagedInferenceBudgetVersion(
+  input: ActivateManagedInferenceBudgetVersionInput,
+): Promise<ActivateManagedInferenceBudgetVersionResponse> {
+  return invoke<ActivateManagedInferenceBudgetVersionResponse>(
+    "admin_activate_managed_inference_budget_version",
+    { input },
+  );
+}
+
+export async function getManagedInferenceBudgetUsage(
+  input: GetManagedInferenceBudgetUsageInput,
+): Promise<ManagedInferenceBudgetUsageInfo> {
+  return invoke<ManagedInferenceBudgetUsageInfo>(
+    "admin_get_managed_inference_budget_usage",
     { input },
   );
 }

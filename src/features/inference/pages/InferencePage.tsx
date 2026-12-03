@@ -411,6 +411,9 @@ export function InferencePage({
   const canManageCredentials =
     canUseCapability(principalContext, "inference.credential.manage") ||
     canUseCapability(principalContext, "inference.admin");
+  const canManageBudgets =
+    canUseCapability(principalContext, "inference.budget.manage") ||
+    canUseCapability(principalContext, "inference.admin");
   const canManageEmbeddingTypes = canUseCapability(
     principalContext,
     "embedding.type.manage",
@@ -1227,6 +1230,7 @@ export function InferencePage({
         <ManagedInferenceControlPlane
           canManageCredentials={canManageCredentials}
           canManageProfiles={canManageProfiles}
+          canManageBudgets={canManageBudgets}
           canManageEmbeddingTypes={canManageEmbeddingTypes}
           canManageAnalyzers={canManageAnalyzers}
           canManageEmbeddingDefinitions={canManageEmbeddingDefinitions}

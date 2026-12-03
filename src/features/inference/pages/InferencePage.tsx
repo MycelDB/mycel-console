@@ -21,6 +21,9 @@ import {
   setInferenceCredentialStatus as defaultSetInferenceCredentialStatus,
   expireInferenceCredentialGrant as defaultExpireInferenceCredentialGrant,
   expireInferencePolicy as defaultExpireInferencePolicy,
+  getPhase3ControlPlane as defaultGetPhase3ControlPlane,
+  createPhase3Credential as defaultCreatePhase3Credential,
+  rotatePhase3Credential as defaultRotatePhase3Credential,
   listInferenceCredentialGrants as defaultListInferenceCredentialGrants,
   listInferenceCredentials as defaultListInferenceCredentials,
   listInferencePackages as defaultListInferencePackages,
@@ -61,6 +64,11 @@ import type {
   ListManagedInferenceAttemptsInput,
   ListManagedInferenceAttemptsResponse,
   ManagedInferenceAttemptInfo,
+  CreatePhase3CredentialInput,
+  Phase3ControlPlaneInput,
+  Phase3ControlPlaneResponse,
+  Phase3ResourceSummary,
+  RotatePhase3CredentialInput,
   ListModelEndpointCapabilitiesInput,
   ListModelEndpointCapabilitiesResponse,
   ListModelEndpointsInput,
@@ -88,6 +96,7 @@ import { ModelEndpointTable } from "../components/ModelEndpointTable";
 import { CatalogDetailDrawer } from "../components/CatalogDetailDrawer";
 import { InferenceSetupSection } from "../components/InferenceSetupSection";
 import { InferenceAttemptTable } from "../components/InferenceAttemptTable";
+import { ManagedInferenceControlPlane } from "../components/ManagedInferenceControlPlane";
 import { OpenAIWizard } from "../components/OpenAIWizard";
 import { SelectField } from "../components/InferenceFormControls";
 import type {
@@ -152,6 +161,15 @@ export type InferencePageProps = {
   listManagedInferenceAttemptsService?: (
     input?: ListManagedInferenceAttemptsInput,
   ) => Promise<ListManagedInferenceAttemptsResponse>;
+  getPhase3ControlPlaneService?: (
+    input?: Phase3ControlPlaneInput,
+  ) => Promise<Phase3ControlPlaneResponse>;
+  createPhase3CredentialService?: (
+    input: CreatePhase3CredentialInput,
+  ) => Promise<Phase3ResourceSummary>;
+  rotatePhase3CredentialService?: (
+    input: RotatePhase3CredentialInput,
+  ) => Promise<Phase3ResourceSummary>;
   listInferenceCredentialsService?: (
     input?: ListCredentialsInput,
   ) => Promise<ListCredentialsResponse>;
@@ -197,6 +215,9 @@ export function InferencePage({
   applyInferencePackageService = defaultApplyInferencePackage,
   listInferenceProfilesService = defaultListInferenceProfiles,
   listManagedInferenceAttemptsService = defaultListManagedInferenceAttempts,
+  getPhase3ControlPlaneService = defaultGetPhase3ControlPlane,
+  createPhase3CredentialService = defaultCreatePhase3Credential,
+  rotatePhase3CredentialService = defaultRotatePhase3Credential,
   createInferenceProfileService = defaultCreateInferenceProfile,
   listInferenceCredentialsService = defaultListInferenceCredentials,
   createInferenceCredentialService = defaultCreateInferenceCredential,
@@ -396,6 +417,14 @@ export function InferencePage({
   const canManagePolicies =
     canUseCapability(principalContext, "inference.policy.manage") ||
     canUseCapability(principalContext, "inference.admin");
+  const canViewManagedControlPlane = [
+    "inference.profile.read",
+    "inference.credential.read",
+    "inference.budget.read",
+    "inference.authorization.read",
+    "analyzer.read",
+    "embedding.type.read",
+  ].every((capability) => canUseCapability(principalContext, capability));
 
   useEffect(() => {
     if (!availableTabs.some((tab) => tab.id === activeTab)) {
@@ -1184,6 +1213,15 @@ export function InferencePage({
           </>
         }
       />
+
+      {section === "access" && canViewManagedControlPlane && (
+        <ManagedInferenceControlPlane
+          canManageCredentials={canManageCredentials}
+          getControlPlaneService={getPhase3ControlPlaneService}
+          createCredentialService={createPhase3CredentialService}
+          rotateCredentialService={rotatePhase3CredentialService}
+        />
+      )}
 
       <Tabs
         ariaLabel={tabListLabel}

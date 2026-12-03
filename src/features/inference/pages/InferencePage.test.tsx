@@ -160,6 +160,17 @@ function renderPage(
       ],
       nextPageToken: "",
     }),
+    getPhase3ControlPlaneService: jest.fn().mockResolvedValue({
+      profiles: [],
+      credentials: [],
+      budgets: [],
+      analyzers: [],
+      grants: [],
+      policies: [],
+      unresolvedEmbeddingClaims: 0,
+    }),
+    createPhase3CredentialService: jest.fn(),
+    rotatePhase3CredentialService: jest.fn(),
     listModelEndpointCapabilitiesService: jest.fn().mockResolvedValue({
       modelEndpointCapabilities: [
         {

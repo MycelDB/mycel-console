@@ -53,6 +53,9 @@ use commands::inference_attempts::admin_list_managed_inference_attempts;
 use commands::lexical::{
     admin_rebuild_lexical_index, client_get_lexical_index_status, client_lexical_search,
 };
+use commands::phase3_control_plane::{
+    admin_create_phase3_credential, admin_get_phase3_control_plane, admin_rotate_phase3_credential,
+};
 use commands::procedure_inference::{
     admin_get_procedure_inference_attempt, admin_list_procedure_inference_attempt_changes,
     admin_list_procedure_inference_attempts,
@@ -203,6 +206,9 @@ pub fn run() {
             admin_get_local_graph_forensic_export,
             admin_list_cluster_members,
             admin_list_inference_packages,
+            admin_get_phase3_control_plane,
+            admin_create_phase3_credential,
+            admin_rotate_phase3_credential,
             admin_list_managed_inference_attempts,
             admin_list_model_endpoints,
             admin_list_models,

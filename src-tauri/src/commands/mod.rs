@@ -9,6 +9,7 @@ pub mod domains;
 pub mod inference;
 pub mod inference_attempts;
 pub mod lexical;
+pub mod phase3_control_plane;
 pub mod procedure_inference;
 pub mod schemas;
 pub mod semantic;

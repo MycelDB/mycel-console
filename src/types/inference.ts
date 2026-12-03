@@ -462,6 +462,67 @@ export type ListManagedInferenceAttemptsResponse = Readonly<{
   nextPageToken: string;
 }>;
 
+declare const opaquePhase3EtagBrand: unique symbol;
+export type OpaquePhase3Etag = number[] & {
+  readonly [opaquePhase3EtagBrand]: never;
+};
+
+export type Phase3ResourceSummary = Readonly<{
+  resourceId: string;
+  key: string;
+  displayName: string;
+  activeVersionId: string;
+  state: string;
+  spaceId: string;
+  domainId: string;
+  etag: OpaquePhase3Etag;
+}>;
+
+export type Phase3AuthorizationSummary = Readonly<{
+  resourceId: string;
+  credentialId: string;
+  state: string;
+  priority: number;
+  etag: OpaquePhase3Etag;
+}>;
+
+export type Phase3ControlPlaneInput = Readonly<{
+  spaceId?: string;
+  domainId?: string;
+  includeInactive?: boolean;
+}>;
+
+export type Phase3ControlPlaneResponse = Readonly<{
+  profiles: Phase3ResourceSummary[];
+  credentials: Phase3ResourceSummary[];
+  budgets: Phase3ResourceSummary[];
+  analyzers: Phase3ResourceSummary[];
+  grants: Phase3AuthorizationSummary[];
+  policies: Phase3AuthorizationSummary[];
+  unresolvedEmbeddingClaims: number;
+}>;
+
+export type CreatePhase3CredentialInput = Readonly<{
+  spaceId: string;
+  domainId?: string;
+  inferenceCredentialId: string;
+  key: string;
+  displayName?: string;
+  endpointId: string;
+  authType?: "api_key" | "bearer" | "basic" | "none";
+  secretValue: number[];
+  idempotencyKey: string;
+}>;
+
+export type RotatePhase3CredentialInput = Readonly<{
+  spaceId: string;
+  domainId?: string;
+  inferenceCredentialId: string;
+  etag: OpaquePhase3Etag;
+  secretValue: number[];
+  idempotencyKey: string;
+}>;
+
 export const isManagedInferenceAttemptTerminal = (
   attempt: ManagedInferenceAttemptInfo,
 ): boolean =>

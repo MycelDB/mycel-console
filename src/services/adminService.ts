@@ -125,6 +125,7 @@ import type {
   CreateCredentialInput,
   CreateInferencePolicyInput,
   CreateInferenceProfileInput,
+  CreatePhase3CredentialInput,
   CredentialGrantActionInput,
   CredentialGrantResponse,
   CredentialResponse,
@@ -146,6 +147,9 @@ import type {
   ListInferencePackagesResponse,
   ListManagedInferenceAttemptsInput,
   ListManagedInferenceAttemptsResponse,
+  Phase3ControlPlaneInput,
+  Phase3ControlPlaneResponse,
+  Phase3ResourceSummary,
   ListInferencePoliciesInput,
   ListInferencePoliciesResponse,
   ListInferenceProfilesInput,
@@ -161,6 +165,7 @@ import type {
   ListVectorStoresInput,
   ListVectorStoresResponse,
   RotateCredentialInput,
+  RotatePhase3CredentialInput,
   SummarizeUsageInput,
   SummarizeUsageResponse,
 } from "../types/inference";
@@ -1487,6 +1492,30 @@ export async function listManagedInferenceAttempts(
     "admin_list_managed_inference_attempts",
     { input },
   );
+}
+
+export async function getPhase3ControlPlane(
+  input: Phase3ControlPlaneInput = {},
+): Promise<Phase3ControlPlaneResponse> {
+  return invoke<Phase3ControlPlaneResponse>("admin_get_phase3_control_plane", {
+    input,
+  });
+}
+
+export async function createPhase3Credential(
+  input: CreatePhase3CredentialInput,
+): Promise<Phase3ResourceSummary> {
+  return invoke<Phase3ResourceSummary>("admin_create_phase3_credential", {
+    input,
+  });
+}
+
+export async function rotatePhase3Credential(
+  input: RotatePhase3CredentialInput,
+): Promise<Phase3ResourceSummary> {
+  return invoke<Phase3ResourceSummary>("admin_rotate_phase3_credential", {
+    input,
+  });
 }
 
 export async function listInferenceUsageEvents(

@@ -67,6 +67,12 @@ use commands::inference::{
     admin_summarize_inference_usage,
 };
 use commands::inference_attempts::admin_list_managed_inference_attempts;
+use commands::inference_profiles::{
+    admin_create_managed_inference_profile, admin_create_managed_inference_profile_version,
+    admin_delete_managed_inference_profile, admin_list_managed_inference_profile_usage,
+    admin_list_managed_inference_profile_versions, admin_list_managed_inference_profiles,
+    admin_manage_inference_profile_version_lifecycle,
+};
 use commands::lexical::{
     admin_rebuild_lexical_index, client_get_lexical_index_status, client_lexical_search,
 };
@@ -253,6 +259,13 @@ pub fn run() {
             admin_create_phase3_credential,
             admin_rotate_phase3_credential,
             admin_list_managed_inference_attempts,
+            admin_list_managed_inference_profiles,
+            admin_create_managed_inference_profile,
+            admin_list_managed_inference_profile_versions,
+            admin_create_managed_inference_profile_version,
+            admin_manage_inference_profile_version_lifecycle,
+            admin_delete_managed_inference_profile,
+            admin_list_managed_inference_profile_usage,
             admin_list_model_endpoints,
             admin_list_models,
             admin_list_vector_stores,

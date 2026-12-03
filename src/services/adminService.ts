@@ -170,6 +170,20 @@ import type {
   SummarizeUsageResponse,
 } from "../types/inference";
 import type {
+  CreateManagedInferenceProfileInput,
+  CreateManagedInferenceProfileVersionInput,
+  DeleteManagedInferenceProfileInput,
+  InferenceProfileOperationInfo,
+  InferenceProfileUsageInfo,
+  ListManagedInferenceProfilesInput,
+  ManagedInferenceProfileInfo,
+  ManagedInferenceProfileUsageInput,
+  ManagedInferenceProfileVersionActionInput,
+  ManagedInferenceProfileVersionInfo,
+  ManagedInferenceProfileVersionMutationResponse,
+  ManagedInferenceProfileVersionsInput,
+} from "../types/inferenceProfiles";
+import type {
   AnalyzerOperationInfo,
   AnalyzerUsageInfo,
   CreateManagedAnalyzerInput,
@@ -1558,6 +1572,69 @@ export async function listManagedInferenceAttempts(
 ): Promise<ListManagedInferenceAttemptsResponse> {
   return invoke<ListManagedInferenceAttemptsResponse>(
     "admin_list_managed_inference_attempts",
+    { input },
+  );
+}
+
+export async function listManagedInferenceProfiles(
+  input: ListManagedInferenceProfilesInput = {},
+): Promise<ManagedInferenceProfileInfo[]> {
+  return invoke<ManagedInferenceProfileInfo[]>(
+    "admin_list_managed_inference_profiles",
+    { input },
+  );
+}
+
+export async function createManagedInferenceProfile(
+  input: CreateManagedInferenceProfileInput,
+): Promise<ManagedInferenceProfileInfo> {
+  return invoke<ManagedInferenceProfileInfo>(
+    "admin_create_managed_inference_profile",
+    { input },
+  );
+}
+
+export async function listManagedInferenceProfileVersions(
+  input: ManagedInferenceProfileVersionsInput,
+): Promise<ManagedInferenceProfileVersionInfo[]> {
+  return invoke<ManagedInferenceProfileVersionInfo[]>(
+    "admin_list_managed_inference_profile_versions",
+    { input },
+  );
+}
+
+export async function createManagedInferenceProfileVersion(
+  input: CreateManagedInferenceProfileVersionInput,
+): Promise<ManagedInferenceProfileVersionInfo> {
+  return invoke<ManagedInferenceProfileVersionInfo>(
+    "admin_create_managed_inference_profile_version",
+    { input },
+  );
+}
+
+export async function manageInferenceProfileVersionLifecycle(
+  input: ManagedInferenceProfileVersionActionInput,
+): Promise<ManagedInferenceProfileVersionMutationResponse> {
+  return invoke<ManagedInferenceProfileVersionMutationResponse>(
+    "admin_manage_inference_profile_version_lifecycle",
+    { input },
+  );
+}
+
+export async function deleteManagedInferenceProfile(
+  input: DeleteManagedInferenceProfileInput,
+): Promise<InferenceProfileOperationInfo> {
+  return invoke<InferenceProfileOperationInfo>(
+    "admin_delete_managed_inference_profile",
+    { input },
+  );
+}
+
+export async function listManagedInferenceProfileUsage(
+  input: ManagedInferenceProfileUsageInput,
+): Promise<InferenceProfileUsageInfo[]> {
+  return invoke<InferenceProfileUsageInfo[]>(
+    "admin_list_managed_inference_profile_usage",
     { input },
   );
 }

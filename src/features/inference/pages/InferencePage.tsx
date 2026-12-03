@@ -1226,6 +1226,7 @@ export function InferencePage({
       {section === "access" && canViewManagedControlPlane && (
         <ManagedInferenceControlPlane
           canManageCredentials={canManageCredentials}
+          canManageProfiles={canManageProfiles}
           canManageEmbeddingTypes={canManageEmbeddingTypes}
           canManageAnalyzers={canManageAnalyzers}
           canManageEmbeddingDefinitions={canManageEmbeddingDefinitions}

@@ -415,6 +415,11 @@ export function InferencePage({
     principalContext,
     "embedding.type.manage",
   );
+  const canManageAnalyzers = canUseCapability(principalContext, "analyzer.manage");
+  const canManageEmbeddingDefinitions = canUseCapability(
+    principalContext,
+    "embedding.definition.manage",
+  );
   const canManageGrants =
     canUseCapability(principalContext, "inference.grant.manage") ||
     canUseCapability(principalContext, "inference.admin");
@@ -1222,6 +1227,8 @@ export function InferencePage({
         <ManagedInferenceControlPlane
           canManageCredentials={canManageCredentials}
           canManageEmbeddingTypes={canManageEmbeddingTypes}
+          canManageAnalyzers={canManageAnalyzers}
+          canManageEmbeddingDefinitions={canManageEmbeddingDefinitions}
           getControlPlaneService={getPhase3ControlPlaneService}
           createCredentialService={createPhase3CredentialService}
           rotateCredentialService={rotatePhase3CredentialService}

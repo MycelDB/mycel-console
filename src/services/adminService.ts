@@ -170,6 +170,34 @@ import type {
   SummarizeUsageResponse,
 } from "../types/inference";
 import type {
+  AnalyzerOperationInfo,
+  AnalyzerUsageInfo,
+  CreateManagedAnalyzerInput,
+  CreateManagedAnalyzerVersionInput,
+  DeleteManagedAnalyzerInput,
+  ListManagedAnalyzersInput,
+  ManagedAnalyzerInfo,
+  ManagedAnalyzerVersionActionInput,
+  ManagedAnalyzerVersionInfo,
+  ManagedAnalyzerVersionMutationResponse,
+  ManagedAnalyzerVersionsInput,
+  ManagedAnalyzerUsageInput,
+} from "../types/analyzers";
+import type {
+  CreateManagedEmbeddingDefinitionInput,
+  CreateManagedEmbeddingDefinitionVersionInput,
+  DeleteManagedEmbeddingDefinitionInput,
+  EmbeddingDefinitionOperationInfo,
+  EmbeddingDefinitionUsageInfo,
+  ListManagedEmbeddingDefinitionsInput,
+  ManagedEmbeddingDefinitionInfo,
+  ManagedEmbeddingDefinitionUsageInput,
+  ManagedEmbeddingDefinitionVersionActionInput,
+  ManagedEmbeddingDefinitionVersionInfo,
+  ManagedEmbeddingDefinitionVersionMutationResponse,
+  ManagedEmbeddingDefinitionVersionsInput,
+} from "../types/embeddingDefinitions";
+import type {
   CreateManagedEmbeddingTypeInput,
   EmbeddingTypeOperationInfo,
   ListManagedEmbeddingTypesInput,
@@ -1530,6 +1558,120 @@ export async function listManagedInferenceAttempts(
 ): Promise<ListManagedInferenceAttemptsResponse> {
   return invoke<ListManagedInferenceAttemptsResponse>(
     "admin_list_managed_inference_attempts",
+    { input },
+  );
+}
+
+export async function listManagedAnalyzers(
+  input: ListManagedAnalyzersInput,
+): Promise<ManagedAnalyzerInfo[]> {
+  return invoke<ManagedAnalyzerInfo[]>("admin_list_managed_analyzers", { input });
+}
+
+export async function createManagedAnalyzer(
+  input: CreateManagedAnalyzerInput,
+): Promise<ManagedAnalyzerInfo> {
+  return invoke<ManagedAnalyzerInfo>("admin_create_managed_analyzer", { input });
+}
+
+export async function listManagedAnalyzerVersions(
+  input: ManagedAnalyzerVersionsInput,
+): Promise<ManagedAnalyzerVersionInfo[]> {
+  return invoke<ManagedAnalyzerVersionInfo[]>(
+    "admin_list_managed_analyzer_versions",
+    { input },
+  );
+}
+
+export async function createManagedAnalyzerVersion(
+  input: CreateManagedAnalyzerVersionInput,
+): Promise<ManagedAnalyzerVersionInfo> {
+  return invoke<ManagedAnalyzerVersionInfo>(
+    "admin_create_managed_analyzer_version",
+    { input },
+  );
+}
+
+export async function manageAnalyzerVersionLifecycle(
+  input: ManagedAnalyzerVersionActionInput,
+): Promise<ManagedAnalyzerVersionMutationResponse> {
+  return invoke<ManagedAnalyzerVersionMutationResponse>(
+    "admin_manage_analyzer_version_lifecycle",
+    { input },
+  );
+}
+
+export async function deleteManagedAnalyzer(
+  input: DeleteManagedAnalyzerInput,
+): Promise<AnalyzerOperationInfo> {
+  return invoke<AnalyzerOperationInfo>("admin_delete_managed_analyzer", { input });
+}
+
+export async function listManagedAnalyzerUsage(
+  input: ManagedAnalyzerUsageInput,
+): Promise<AnalyzerUsageInfo[]> {
+  return invoke<AnalyzerUsageInfo[]>("admin_list_managed_analyzer_usage", { input });
+}
+
+export async function listManagedEmbeddingDefinitions(
+  input: ListManagedEmbeddingDefinitionsInput,
+): Promise<ManagedEmbeddingDefinitionInfo[]> {
+  return invoke<ManagedEmbeddingDefinitionInfo[]>(
+    "admin_list_managed_embedding_definitions",
+    { input },
+  );
+}
+
+export async function createManagedEmbeddingDefinition(
+  input: CreateManagedEmbeddingDefinitionInput,
+): Promise<ManagedEmbeddingDefinitionInfo> {
+  return invoke<ManagedEmbeddingDefinitionInfo>(
+    "admin_create_managed_embedding_definition",
+    { input },
+  );
+}
+
+export async function listManagedEmbeddingDefinitionVersions(
+  input: ManagedEmbeddingDefinitionVersionsInput,
+): Promise<ManagedEmbeddingDefinitionVersionInfo[]> {
+  return invoke<ManagedEmbeddingDefinitionVersionInfo[]>(
+    "admin_list_managed_embedding_definition_versions",
+    { input },
+  );
+}
+
+export async function createManagedEmbeddingDefinitionVersion(
+  input: CreateManagedEmbeddingDefinitionVersionInput,
+): Promise<ManagedEmbeddingDefinitionVersionInfo> {
+  return invoke<ManagedEmbeddingDefinitionVersionInfo>(
+    "admin_create_managed_embedding_definition_version",
+    { input },
+  );
+}
+
+export async function manageEmbeddingDefinitionVersionLifecycle(
+  input: ManagedEmbeddingDefinitionVersionActionInput,
+): Promise<ManagedEmbeddingDefinitionVersionMutationResponse> {
+  return invoke<ManagedEmbeddingDefinitionVersionMutationResponse>(
+    "admin_manage_embedding_definition_version_lifecycle",
+    { input },
+  );
+}
+
+export async function deleteManagedEmbeddingDefinition(
+  input: DeleteManagedEmbeddingDefinitionInput,
+): Promise<EmbeddingDefinitionOperationInfo> {
+  return invoke<EmbeddingDefinitionOperationInfo>(
+    "admin_delete_managed_embedding_definition",
+    { input },
+  );
+}
+
+export async function listManagedEmbeddingDefinitionUsage(
+  input: ManagedEmbeddingDefinitionUsageInput,
+): Promise<EmbeddingDefinitionUsageInfo[]> {
+  return invoke<EmbeddingDefinitionUsageInfo[]>(
+    "admin_list_managed_embedding_definition_usage",
     { input },
   );
 }

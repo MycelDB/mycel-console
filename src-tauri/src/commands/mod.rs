@@ -1,4 +1,5 @@
 pub mod activity;
+pub mod analyzers;
 pub mod auth;
 pub mod automations;
 pub mod backups;
@@ -6,6 +7,7 @@ pub mod client_query;
 pub mod cluster;
 pub mod command_error;
 pub mod domains;
+pub mod embedding_definitions;
 pub mod embedding_types;
 pub mod inference;
 pub mod inference_attempts;

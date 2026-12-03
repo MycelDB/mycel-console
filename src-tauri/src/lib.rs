@@ -2,6 +2,12 @@ mod commands;
 mod state;
 
 use commands::activity::{admin_get_activity_event, admin_list_activity_events};
+use commands::analyzers::{
+    admin_create_managed_analyzer, admin_create_managed_analyzer_version,
+    admin_delete_managed_analyzer, admin_list_managed_analyzer_usage,
+    admin_list_managed_analyzer_versions, admin_list_managed_analyzers,
+    admin_manage_analyzer_version_lifecycle,
+};
 use commands::auth::{
     admin_connection_diagnostics, admin_get_my_access, admin_login, admin_logout, admin_whoami,
 };
@@ -35,6 +41,12 @@ use commands::cluster::{
     admin_lookup_space_route,
 };
 use commands::domains::admin_list_domains;
+use commands::embedding_definitions::{
+    admin_create_managed_embedding_definition, admin_create_managed_embedding_definition_version,
+    admin_delete_managed_embedding_definition, admin_list_managed_embedding_definition_usage,
+    admin_list_managed_embedding_definition_versions, admin_list_managed_embedding_definitions,
+    admin_manage_embedding_definition_version_lifecycle,
+};
 use commands::embedding_types::{
     admin_create_managed_embedding_type, admin_list_managed_embedding_type_claims,
     admin_list_managed_embedding_types, admin_manage_embedding_type_lifecycle,
@@ -218,6 +230,20 @@ pub fn run() {
             admin_list_cluster_members,
             admin_list_inference_packages,
             admin_get_phase3_control_plane,
+            admin_list_managed_analyzers,
+            admin_create_managed_analyzer,
+            admin_list_managed_analyzer_versions,
+            admin_create_managed_analyzer_version,
+            admin_manage_analyzer_version_lifecycle,
+            admin_delete_managed_analyzer,
+            admin_list_managed_analyzer_usage,
+            admin_list_managed_embedding_definitions,
+            admin_create_managed_embedding_definition,
+            admin_list_managed_embedding_definition_versions,
+            admin_create_managed_embedding_definition_version,
+            admin_manage_embedding_definition_version_lifecycle,
+            admin_delete_managed_embedding_definition,
+            admin_list_managed_embedding_definition_usage,
             admin_list_managed_embedding_types,
             admin_create_managed_embedding_type,
             admin_update_managed_embedding_type,

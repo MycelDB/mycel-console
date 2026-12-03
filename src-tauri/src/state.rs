@@ -25,6 +25,7 @@ impl From<mycel_sdk::proto::common::v1::ServerCompatibility> for ServerCompatibi
 pub struct AppState {
     pub admin: RwLock<Option<AdminSession>>,
     pub client_query: RwLock<Option<ClientQuerySession>>,
+    pub schema_plans: RwLock<std::collections::HashMap<String, mycel_sdk::SchemaPlanHandle>>,
 }
 
 impl Default for AppState {
@@ -32,6 +33,7 @@ impl Default for AppState {
         Self {
             admin: RwLock::new(None),
             client_query: RwLock::new(None),
+            schema_plans: RwLock::new(std::collections::HashMap::new()),
         }
     }
 }

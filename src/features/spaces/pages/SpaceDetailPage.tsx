@@ -22,6 +22,7 @@ import { canUseCapability, type ConsolePrincipalContext } from "../../console";
 import {
   AutomationRunDetails,
 } from "../../intelligence/automations/components/AutomationRunDetails";
+import { SchemaPlanController } from "../components/SchemaPlanController";
 import {
   analyzeSemanticDirtyWork as defaultAnalyzeSemanticDirtyWork,
   backfillSemanticRule as defaultBackfillSemanticRule,
@@ -360,6 +361,8 @@ export function SpaceDetailPage({
   const [automationSaving, setAutomationSaving] = useState(false);
   const [automationLoading, setAutomationLoading] = useState(false);
   const [automationError, setAutomationError] = useState("");
+  const canReadSchema = canUseCapability(principalContext, "schema.read");
+  const canManageSchema = canUseCapability(principalContext, "schema.manage");
   const canManageSemantic = canUseCapability(
     principalContext,
     "semantic.manage",
@@ -1309,6 +1312,8 @@ export function SpaceDetailPage({
             schemas={domainSchemas}
             loading={schemaLoading || domainsLoading}
             error={schemaError || domainsError}
+            canPlan={canReadSchema}
+            canApply={canManageSchema}
             onRefresh={() => void loadSchemas()}
           />
         </div>
@@ -2817,12 +2822,16 @@ function SchemaSection({
   schemas,
   loading,
   error,
+  canPlan,
+  canApply,
   onRefresh,
 }: {
   domains: DomainInfo[];
   schemas: Record<string, DomainSchemaInfo | null>;
   loading: boolean;
   error: string;
+  canPlan: boolean;
+  canApply: boolean;
   onRefresh: () => void;
 }) {
   return (
@@ -2838,7 +2847,7 @@ function SchemaSection({
             Domain schemas
           </Text>
           <Text intent="muted" size="sm" className="mt-1">
-            Read-only active GWL schema for each domain in this space.
+            Review active GWL and use the managed validate, plan, and apply lifecycle.
           </Text>
         </div>
         <Button variant="secondary" onClick={onRefresh} disabled={loading}>
@@ -2895,6 +2904,15 @@ function SchemaSection({
             );
           })}
         </div>
+      )}
+      {domains.length > 0 && (
+        <SchemaPlanController
+          domains={domains}
+          schemas={schemas}
+          canPlan={canPlan}
+          canApply={canApply}
+          onApplied={onRefresh}
+        />
       )}
     </div>
   );

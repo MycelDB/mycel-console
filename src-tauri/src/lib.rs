@@ -60,7 +60,10 @@ use commands::procedure_inference::{
     admin_get_procedure_inference_attempt, admin_list_procedure_inference_attempt_changes,
     admin_list_procedure_inference_attempts,
 };
-use commands::schemas::{admin_delete_domain_schema, admin_get_domain_schema};
+use commands::schemas::{
+    admin_apply_domain_schema_plan, admin_delete_domain_schema, admin_get_domain_schema,
+    admin_plan_domain_schema, admin_validate_domain_schema,
+};
 use commands::semantic::{
     admin_create_semantic_rule, admin_delete_semantic_rule, admin_get_semantic_rule,
     admin_list_semantic_rules, admin_set_semantic_rule_enabled, admin_update_semantic_rule,
@@ -130,6 +133,9 @@ pub fn run() {
             admin_list_usage,
             admin_get_usage_accounting_health,
             admin_get_domain_schema,
+            admin_validate_domain_schema,
+            admin_plan_domain_schema,
+            admin_apply_domain_schema_plan,
             admin_delete_domain_schema,
             admin_list_automations,
             admin_get_automation,

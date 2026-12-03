@@ -170,9 +170,14 @@ import type {
   SummarizeUsageResponse,
 } from "../types/inference";
 import type {
+  ApplyDomainSchemaPlanInput,
+  ApplyDomainSchemaPlanResponse,
   DeleteDomainSchemaInput,
   GetDomainSchemaInput,
   DomainSchemaInfo,
+  PlanDomainSchemaResponse,
+  SchemaDraftInput,
+  ValidateDomainSchemaResponse,
 } from "../types/schemas";
 import type {
   LexicalIndexScopeInput,
@@ -783,6 +788,29 @@ export async function getDomainSchema(
   input: GetDomainSchemaInput,
 ): Promise<DomainSchemaInfo> {
   return invoke<DomainSchemaInfo>("admin_get_domain_schema", { input });
+}
+
+export async function validateDomainSchema(
+  input: SchemaDraftInput,
+): Promise<ValidateDomainSchemaResponse> {
+  return invoke<ValidateDomainSchemaResponse>("admin_validate_domain_schema", {
+    input,
+  });
+}
+
+export async function planDomainSchema(
+  input: SchemaDraftInput,
+): Promise<PlanDomainSchemaResponse> {
+  return invoke<PlanDomainSchemaResponse>("admin_plan_domain_schema", { input });
+}
+
+export async function applyDomainSchemaPlan(
+  input: ApplyDomainSchemaPlanInput,
+): Promise<ApplyDomainSchemaPlanResponse> {
+  return invoke<ApplyDomainSchemaPlanResponse>(
+    "admin_apply_domain_schema_plan",
+    { input },
+  );
 }
 
 export async function deleteDomainSchema(

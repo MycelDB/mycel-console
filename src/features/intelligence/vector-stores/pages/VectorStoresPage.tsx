@@ -14,7 +14,8 @@ import type {
   VectorStoreInfo,
 } from "../../../../types/inference";
 import { VectorStoreTable } from "../../../inference/components/VectorStoreTable";
-import type { ConsolePrincipalContext } from "../../../console";
+import { canUseCapability, type ConsolePrincipalContext } from "../../../console";
+import { EmbeddingSetLifecycleController } from "../components/EmbeddingSetLifecycleController";
 
 export type VectorStoresPageProps = {
   listVectorStoresService?: (
@@ -25,6 +26,7 @@ export type VectorStoresPageProps = {
 
 export function VectorStoresPage({
   listVectorStoresService = defaultListVectorStores,
+  principalContext,
 }: VectorStoresPageProps) {
   const [stores, setStores] = useState<VectorStoreInfo[]>([]);
   const [includeDisabled, setIncludeDisabled] = useState(false);
@@ -65,8 +67,8 @@ export function VectorStoresPage({
     <section className="space-y-6">
       <PageHeader
         eyebrow="Intelligence"
-        title="Vector stores"
-        description="Inspect vector indexes used by semantic search and embedding generation."
+        title="Embedding sets and vector stores"
+        description="Operate authoritative embedding-set lifecycles and inspect the transitional vector-store catalog."
         actions={
           <Button
             variant="secondary"
@@ -78,6 +80,17 @@ export function VectorStoresPage({
         }
       />
       {error && <Alert>{error}</Alert>}
+      <EmbeddingSetLifecycleController
+        canRead={canUseCapability(principalContext, "embedding.set.read")}
+        canWrite={canUseCapability(principalContext, "embedding.set.write")}
+        canDelete={canUseCapability(principalContext, "embedding.set.delete")}
+        canReadWork={canUseCapability(principalContext, "derived.data.read")}
+        canPublishWork={canUseCapability(principalContext, "derived.data.publish")}
+      />
+      <div>
+        <Text as="h2" className="text-lg font-semibold">Transitional vector-store catalog</Text>
+        <Text intent="muted" size="sm">Existing semantic search remains on this transitional stack until the qualified Phase 5 replacement path is available.</Text>
+      </div>
       <div className="grid gap-4 md:grid-cols-3">
         <SummaryCard label="Vector stores" value={totals.total} />
         <SummaryCard label="Enabled" value={totals.enabled} />

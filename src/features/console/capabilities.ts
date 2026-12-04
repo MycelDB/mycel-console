@@ -189,6 +189,24 @@ export function canonicalCapabilityName(capabilityName: string): string {
     case "CAPABILITY_QUERY_RUN":
     case "query.run":
       return "query.run";
+    case "CAPABILITY_EMBEDDING_SET_READ":
+    case "embedding.set.read":
+      return "embedding.set.read";
+    case "CAPABILITY_EMBEDDING_SET_WRITE":
+    case "embedding.set.write":
+      return "embedding.set.write";
+    case "CAPABILITY_EMBEDDING_SET_DELETE":
+    case "embedding.set.delete":
+      return "embedding.set.delete";
+    case "CAPABILITY_DERIVED_DATA_READ":
+    case "derived.data.read":
+      return "derived.data.read";
+    case "CAPABILITY_DERIVED_DATA_PUBLISH":
+    case "derived.data.publish":
+      return "derived.data.publish";
+    case "CAPABILITY_DERIVED_DATA_SUBSCRIBE":
+    case "derived.data.subscribe":
+      return "derived.data.subscribe";
     case "CAPABILITY_SEMANTIC_SEARCH":
     case "semantic.search":
       return "semantic.search";

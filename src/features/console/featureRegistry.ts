@@ -120,12 +120,12 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
   },
   {
     id: "vector-stores",
-    label: "Vector stores",
+    label: "Embedding sets",
     route: "/intelligence/vector-stores",
     navGroup: "intelligence",
-    requirements: [{ capability: "inference.catalog.read" }],
+    requirements: [{ capability: "embedding.set.read" }],
     fallback: "hide",
-    description: "Vector indexes used by semantic search and embeddings.",
+    description: "Authoritative embedding-set lifecycle and transitional vector-store diagnostics.",
     order: 17,
   },
   {

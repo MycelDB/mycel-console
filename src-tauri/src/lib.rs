@@ -47,6 +47,12 @@ use commands::embedding_definitions::{
     admin_list_managed_embedding_definition_versions, admin_list_managed_embedding_definitions,
     admin_manage_embedding_definition_version_lifecycle,
 };
+use commands::embedding_sets::{
+    client_abort_embedding_set, client_delete_embedding_set, client_export_embedding_set,
+    client_finalize_embedding_set, client_list_derived_data_work, client_list_embedding_sets,
+    client_publish_embedding_set, client_start_derived_embedding_upload,
+    client_upload_embedding_batch,
+};
 use commands::embedding_types::{
     admin_create_managed_embedding_type, admin_list_managed_embedding_type_claims,
     admin_list_managed_embedding_types, admin_manage_embedding_type_lifecycle,
@@ -269,6 +275,15 @@ pub fn run() {
             admin_manage_embedding_definition_version_lifecycle,
             admin_delete_managed_embedding_definition,
             admin_list_managed_embedding_definition_usage,
+            client_list_embedding_sets,
+            client_list_derived_data_work,
+            client_start_derived_embedding_upload,
+            client_upload_embedding_batch,
+            client_finalize_embedding_set,
+            client_publish_embedding_set,
+            client_abort_embedding_set,
+            client_delete_embedding_set,
+            client_export_embedding_set,
             admin_list_managed_embedding_types,
             admin_create_managed_embedding_type,
             admin_update_managed_embedding_type,

@@ -26,6 +26,11 @@ pub struct AppState {
     pub admin: RwLock<Option<AdminSession>>,
     pub client_query: RwLock<Option<ClientQuerySession>>,
     pub schema_plans: RwLock<std::collections::HashMap<String, mycel_sdk::SchemaPlanHandle>>,
+    pub embedding_uploads: RwLock<std::collections::HashMap<String, EmbeddingUploadSession>>,
+}
+
+pub struct EmbeddingUploadSession {
+    pub vectors: Vec<mycel_sdk::proto::client::v1::EmbeddingVectorInput>,
 }
 
 impl Default for AppState {
@@ -34,6 +39,7 @@ impl Default for AppState {
             admin: RwLock::new(None),
             client_query: RwLock::new(None),
             schema_plans: RwLock::new(std::collections::HashMap::new()),
+            embedding_uploads: RwLock::new(std::collections::HashMap::new()),
         }
     }
 }

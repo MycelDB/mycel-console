@@ -389,7 +389,7 @@ test("renders vector stores route", async () => {
   renderShell("/intelligence/vector-stores");
 
   expect(
-    screen.getByRole("heading", { name: "Vector stores" }),
+    screen.getByRole("heading", { name: "Embedding sets and vector stores" }),
   ).toBeInTheDocument();
   expect(
     await screen.findByText("No vector stores found."),

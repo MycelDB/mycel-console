@@ -8,6 +8,7 @@ pub mod cluster;
 pub mod command_error;
 pub mod domains;
 pub mod embedding_definitions;
+pub mod embedding_sets;
 pub mod embedding_types;
 pub mod inference;
 pub mod inference_attempts;

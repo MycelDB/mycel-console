@@ -245,6 +245,17 @@ import type {
   ManagedEmbeddingDefinitionVersionsInput,
 } from "../types/embeddingDefinitions";
 import type {
+  EmbeddingExportInfo,
+  EmbeddingScopeInput,
+  EmbeddingSetActionInput,
+  EmbeddingSetInfo,
+  ExportEmbeddingSetInput,
+  DerivedDataWorkInfo,
+  ListEmbeddingSetsInput,
+  StartDerivedEmbeddingUploadInput,
+  UploadEmbeddingBatchInput,
+} from "../types/embeddingSets";
+import type {
   CreateManagedEmbeddingTypeInput,
   EmbeddingTypeOperationInfo,
   ListManagedEmbeddingTypesInput,
@@ -1937,6 +1948,60 @@ export async function listManagedEmbeddingDefinitionUsage(
     "admin_list_managed_embedding_definition_usage",
     { input },
   );
+}
+
+export async function listEmbeddingSets(
+  input: ListEmbeddingSetsInput,
+): Promise<EmbeddingSetInfo[]> {
+  return invoke<EmbeddingSetInfo[]>("client_list_embedding_sets", { input });
+}
+
+export async function listDerivedDataWork(
+  input: EmbeddingScopeInput,
+): Promise<DerivedDataWorkInfo[]> {
+  return invoke<DerivedDataWorkInfo[]>("client_list_derived_data_work", { input });
+}
+
+export async function startDerivedEmbeddingUpload(
+  input: StartDerivedEmbeddingUploadInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_start_derived_embedding_upload", { input });
+}
+
+export async function uploadEmbeddingBatch(
+  input: UploadEmbeddingBatchInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_upload_embedding_batch", { input });
+}
+
+export async function finalizeEmbeddingSet(
+  input: EmbeddingSetActionInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_finalize_embedding_set", { input });
+}
+
+export async function publishEmbeddingSet(
+  input: EmbeddingSetActionInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_publish_embedding_set", { input });
+}
+
+export async function abortEmbeddingSet(
+  input: EmbeddingSetActionInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_abort_embedding_set", { input });
+}
+
+export async function deleteEmbeddingSet(
+  input: EmbeddingSetActionInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_delete_embedding_set", { input });
+}
+
+export async function exportEmbeddingSet(
+  input: ExportEmbeddingSetInput,
+): Promise<EmbeddingExportInfo> {
+  return invoke<EmbeddingExportInfo>("client_export_embedding_set", { input });
 }
 
 export async function listManagedEmbeddingTypes(

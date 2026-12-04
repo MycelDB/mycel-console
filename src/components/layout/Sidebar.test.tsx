@@ -37,7 +37,7 @@ test("renders main navigation links", () => {
     "Spaces",
     "Models",
     "Access",
-    "Vector stores",
+    "Embedding sets",
     "Automations",
     "Semantic Rules",
     "Usage",

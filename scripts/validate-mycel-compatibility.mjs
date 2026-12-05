@@ -35,7 +35,7 @@ const expected = {
   consoleRelease: "v0.26.0",
   consoleSource: "03b494e7fce76428292a56c8036f6a4e1a58f4c8",
   rustSdkVersion: "0.26.0",
-  rustSdkSource: "33c7e643b679111398dcaf8a340572cc3cce56f5",
+  rustSdkSource: "131ae7ebf2e5700f2e9b732a7428d29a43ddd365",
   apiLine: "0.26",
 };
 

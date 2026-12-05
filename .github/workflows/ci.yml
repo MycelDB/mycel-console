@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  MYCEL_RUST_SDK_REF: 33c7e643b679111398dcaf8a340572cc3cce56f5
+  MYCEL_RUST_SDK_REF: 131ae7ebf2e5700f2e9b732a7428d29a43ddd365
 
 jobs:
   test:

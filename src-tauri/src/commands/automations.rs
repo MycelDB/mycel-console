@@ -984,6 +984,7 @@ fn procedure_control_rpc_error(err: mycel_sdk::Error) -> ConsoleCommandError {
             domain: None,
             retry_disposition: None,
             metadata: None,
+            ..Default::default()
         };
     }
     sdk_error(err)
@@ -999,6 +1000,7 @@ fn authentication_error(message: impl Into<String>) -> ConsoleCommandError {
         domain: None,
         retry_disposition: None,
         metadata: None,
+        ..Default::default()
     }
 }
 
@@ -1012,6 +1014,7 @@ fn response_error(message: impl Into<String>) -> ConsoleCommandError {
         domain: None,
         retry_disposition: None,
         metadata: None,
+        ..Default::default()
     }
 }
 

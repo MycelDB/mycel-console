@@ -58,6 +58,13 @@ use commands::embedding_types::{
     admin_list_managed_embedding_types, admin_manage_embedding_type_lifecycle,
     admin_reconcile_managed_embedding_type_claims, admin_update_managed_embedding_type,
 };
+use commands::indexes::{
+    admin_cancel_retrieval_maintenance_operation, admin_delete_index,
+    admin_get_retrieval_maintenance_operation, admin_inspect_retrieval_maintenance,
+    admin_list_index_generations, admin_list_index_versions, admin_list_indexes,
+    admin_manage_index_version, admin_start_retrieval_compaction, admin_start_retrieval_rebuild,
+    admin_start_retrieval_reconciliation, admin_validate_retrieval_maintenance,
+};
 use commands::inference::{
     admin_apply_inference_package, admin_create_inference_credential,
     admin_create_inference_credential_grant, admin_create_inference_policy,
@@ -107,6 +114,10 @@ use commands::phase3_control_plane::{
 use commands::procedure_inference::{
     admin_get_procedure_inference_attempt, admin_list_procedure_inference_attempt_changes,
     admin_list_procedure_inference_attempts,
+};
+use commands::retrieval::{
+    client_cancel_exact_retrieval, client_continue_exact_retrieval, client_execute_exact_retrieval,
+    client_explain_exact_retrieval,
 };
 use commands::schemas::{
     admin_apply_domain_schema_plan, admin_delete_domain_schema, admin_get_domain_schema,
@@ -342,7 +353,23 @@ pub fn run() {
             admin_expire_inference_policy,
             admin_delete_inference_policy,
             admin_list_inference_usage_events,
-            admin_summarize_inference_usage
+            admin_summarize_inference_usage,
+            admin_list_indexes,
+            admin_list_index_versions,
+            admin_list_index_generations,
+            admin_manage_index_version,
+            admin_delete_index,
+            admin_inspect_retrieval_maintenance,
+            admin_validate_retrieval_maintenance,
+            admin_start_retrieval_rebuild,
+            admin_start_retrieval_compaction,
+            admin_start_retrieval_reconciliation,
+            admin_get_retrieval_maintenance_operation,
+            admin_cancel_retrieval_maintenance_operation,
+            client_execute_exact_retrieval,
+            client_continue_exact_retrieval,
+            client_cancel_exact_retrieval,
+            client_explain_exact_retrieval
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mycel Console");

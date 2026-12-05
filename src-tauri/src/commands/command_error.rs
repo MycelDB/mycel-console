@@ -1,5 +1,37 @@
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ConsoleRetrievalErrorDetail {
+    pub requested_coverage: String,
+    pub requested_accuracy: String,
+    pub index_id: String,
+    pub index_version_id: String,
+    pub requested_revision: Option<String>,
+    pub searchable_revision: Option<String>,
+    pub durable_revision: Option<String>,
+    pub attempted_fallback: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConsoleLimitErrorDetail {
+    pub limit_name: String,
+    pub requested: String,
+    pub effective_limit: String,
+    pub unit: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConsoleInferenceErrorDetail {
+    pub inference_profile_version_id: String,
+    pub inference_attempt_id: String,
+    pub endpoint_version_id: String,
+    pub model_version_id: String,
+    pub provider_effect_may_have_started: bool,
+}
+
+#[derive(Debug, Clone, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ConsoleCommandError {
     pub kind: String,
     pub severity: String,
@@ -9,6 +41,12 @@ pub struct ConsoleCommandError {
     pub domain: Option<String>,
     pub retry_disposition: Option<String>,
     pub metadata: Option<std::collections::HashMap<String, String>>,
+    pub resource_type: Option<String>,
+    pub resource_id: Option<String>,
+    pub revision: Option<String>,
+    pub retrieval: Option<ConsoleRetrievalErrorDetail>,
+    pub limit: Option<ConsoleLimitErrorDetail>,
+    pub inference: Option<ConsoleInferenceErrorDetail>,
 }
 
 impl From<mycel_sdk::ClassifiedError> for ConsoleCommandError {
@@ -22,6 +60,12 @@ impl From<mycel_sdk::ClassifiedError> for ConsoleCommandError {
             domain: None,
             retry_disposition: None,
             metadata: None,
+            resource_type: None,
+            resource_id: None,
+            revision: None,
+            retrieval: None,
+            limit: None,
+            inference: None,
         }
     }
 }
@@ -34,6 +78,37 @@ pub fn sdk_error(err: mycel_sdk::Error) -> ConsoleCommandError {
         out.domain = Some(structured.domain);
         out.retry_disposition = Some(retry_disposition_name(structured.retry_disposition));
         out.metadata = Some(structured.metadata);
+        out.resource_type =
+            (!structured.resource_type.is_empty()).then_some(structured.resource_type);
+        out.resource_id = (!structured.resource_id.is_empty()).then_some(structured.resource_id);
+        out.revision = structured.revision.map(|value| value.revision);
+        out.retrieval = structured
+            .retrieval
+            .map(|value| ConsoleRetrievalErrorDetail {
+                requested_coverage: format!("{:?}", value.requested_coverage),
+                requested_accuracy: format!("{:?}", value.requested_accuracy),
+                index_id: value.index_id,
+                index_version_id: value.index_version_id,
+                requested_revision: value.requested_revision.map(|revision| revision.revision),
+                searchable_revision: value.searchable_revision.map(|revision| revision.revision),
+                durable_revision: value.durable_revision.map(|revision| revision.revision),
+                attempted_fallback: format!("{:?}", value.attempted_fallback),
+            });
+        out.limit = structured.limit.map(|value| ConsoleLimitErrorDetail {
+            limit_name: value.limit_name,
+            requested: value.requested,
+            effective_limit: value.effective_limit,
+            unit: value.unit,
+        });
+        out.inference = structured
+            .inference
+            .map(|value| ConsoleInferenceErrorDetail {
+                inference_profile_version_id: value.inference_profile_version_id,
+                inference_attempt_id: value.inference_attempt_id,
+                endpoint_version_id: value.endpoint_version_id,
+                model_version_id: value.model_version_id,
+                provider_effect_may_have_started: value.provider_effect_may_have_started,
+            });
     }
     out
 }
@@ -68,6 +143,12 @@ pub fn validation_error(message: impl Into<String>) -> ConsoleCommandError {
         domain: None,
         retry_disposition: None,
         metadata: None,
+        resource_type: None,
+        resource_id: None,
+        revision: None,
+        retrieval: None,
+        limit: None,
+        inference: None,
     }
 }
 

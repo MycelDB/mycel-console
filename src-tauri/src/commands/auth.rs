@@ -140,6 +140,7 @@ pub async fn admin_login(
 
     *state.admin.write().await = Some(session);
     state.schema_plans.write().await.clear();
+    state.retrieval_pages.write().await.clear();
 
     Ok(summary)
 }
@@ -150,6 +151,7 @@ pub async fn admin_logout(state: State<'_, AppState>) -> Result<(), String> {
         let _ = session._client.logout_principal(None).await;
     }
     state.schema_plans.write().await.clear();
+    state.retrieval_pages.write().await.clear();
     Ok(())
 }
 

@@ -119,13 +119,25 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
     order: 15,
   },
   {
+    id: "indexes",
+    label: "Indexes",
+    route: "/intelligence/indexes",
+    navGroup: "intelligence",
+    requirements: [{ capability: "index.read" }],
+    fallback: "readonly",
+    description:
+      "Logical index versions, local generations, and exact-retrieval maintenance.",
+    order: 16,
+  },
+  {
     id: "vector-stores",
     label: "Embedding sets",
     route: "/intelligence/vector-stores",
     navGroup: "intelligence",
     requirements: [{ capability: "embedding.set.read" }],
     fallback: "hide",
-    description: "Authoritative embedding-set lifecycle and transitional vector-store diagnostics.",
+    description:
+      "Authoritative embedding-set lifecycle and transitional vector-store diagnostics.",
     order: 17,
   },
   {
@@ -148,13 +160,22 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
     label: "Search",
     route: "/search",
     navGroup: "data",
-    requirements: [
-      { capability: "space.read" },
-      { capability: "domain.read" },
-    ],
+    requirements: [{ capability: "space.read" }, { capability: "domain.read" }],
     fallback: "hide",
-    description: "Lexical search, freshness diagnostics, and index maintenance.",
+    description:
+      "Lexical search, freshness diagnostics, and index maintenance.",
     order: 20,
+  },
+  {
+    id: "exact-retrieval",
+    label: "Exact Retrieval",
+    route: "/retrieval",
+    navGroup: "data",
+    requirements: [{ capability: "retrieval.execute" }],
+    fallback: "hide",
+    description:
+      "Exact vector and natural-language retrieval with explicit coverage evidence.",
+    order: 21,
   },
   {
     id: "semantic",

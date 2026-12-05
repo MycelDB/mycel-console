@@ -13,7 +13,9 @@ import {
   SemanticRuleEditorPage,
   SemanticRulesPage,
 } from "../../features/intelligence/semantic";
+import { IndexesPage } from "../../features/intelligence/indexes/pages/IndexesPage";
 import { VectorStoresPage } from "../../features/intelligence/vector-stores";
+import { ExactRetrievalPage } from "../../features/retrieval/pages/ExactRetrievalPage";
 import { LexicalSearchPage } from "../../features/search";
 import { SpaceDetailPage, SpacesPage } from "../../features/spaces";
 import { UsagePage } from "../../features/usage";
@@ -194,6 +196,17 @@ export function AppShell({
               }
             />
             <Route
+              path="/retrieval"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("retrieval.execute")]}
+                >
+                  <ExactRetrievalPage principalContext={principalContext} />
+                </RequireCapabilities>
+              }
+            />
+            <Route
               path="/usage"
               element={
                 <RequireCapabilities
@@ -264,6 +277,17 @@ export function AppShell({
               }
             />
             <Route
+              path="/intelligence/indexes"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("index.read")]}
+                >
+                  <IndexesPage principalContext={principalContext} />
+                </RequireCapabilities>
+              }
+            />
+            <Route
               path="/intelligence/vector-stores"
               element={
                 <RequireCapabilities
@@ -315,7 +339,10 @@ export function AppShell({
                     requirement("domain.read"),
                   ]}
                 >
-                  <SemanticRuleEditorPage mode="create" principalContext={principalContext} />
+                  <SemanticRuleEditorPage
+                    mode="create"
+                    principalContext={principalContext}
+                  />
                 </RequireCapabilities>
               }
             />
@@ -330,7 +357,10 @@ export function AppShell({
                     requirement("domain.read"),
                   ]}
                 >
-                  <SemanticRuleEditorPage mode="edit" principalContext={principalContext} />
+                  <SemanticRuleEditorPage
+                    mode="edit"
+                    principalContext={principalContext}
+                  />
                 </RequireCapabilities>
               }
             />

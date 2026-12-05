@@ -92,6 +92,27 @@ import type {
   PrincipalSession,
 } from "../types/auth";
 import type {
+  CancelRetrievalMaintenanceInput,
+  DeleteIndexInput,
+  IndexGenerationInfo,
+  IndexInfo,
+  IndexVersionInfo,
+  ListIndexGenerationsInput,
+  ListIndexesInput,
+  ListIndexVersionsInput,
+  ManageIndexVersionInput,
+  RetrievalMaintenanceInput,
+  RetrievalMaintenanceOperationInfo,
+  RetrievalMaintenanceStatusInfo,
+  RetrievalMaintenanceValidationInfo,
+} from "../types/indexes";
+import type {
+  ContinueExactRetrievalInput,
+  ExecuteExactRetrievalInput,
+  ExplainRetrievalInfo,
+  RetrievalPageInfo,
+} from "../types/retrieval";
+import type {
   BlobAttachmentResponse,
   ClientQueryLoginInput,
   ClientQuerySessionInfo,
@@ -430,11 +451,22 @@ export function normalizeAppError(
     const severity = appErrorSeverities.has(err.severity as AppErrorSeverity)
       ? (err.severity as AppErrorSeverity)
       : defaultSeverity(kind);
+    const structured = err as Partial<AppError>;
     return {
       kind,
       severity,
       message: nonEmptyString(err.message, fallback),
       detail: optionalString(err.detail),
+      reason: optionalString(structured.reason),
+      domain: optionalString(structured.domain),
+      retryDisposition: optionalString(structured.retryDisposition),
+      metadata: structured.metadata,
+      resourceType: optionalString(structured.resourceType),
+      resourceId: optionalString(structured.resourceId),
+      revision: optionalString(structured.revision),
+      retrieval: structured.retrieval,
+      limit: structured.limit,
+      inference: structured.inference,
     };
   }
   return {
@@ -525,7 +557,9 @@ export async function clientQueryLogout(): Promise<void> {
 }
 
 export async function getClientQuerySession(): Promise<ClientQuerySessionInfo | null> {
-  return invoke<ClientQuerySessionInfo | null>("admin_console_client_query_session");
+  return invoke<ClientQuerySessionInfo | null>(
+    "admin_console_client_query_session",
+  );
 }
 
 export async function executeGql(
@@ -554,9 +588,12 @@ export async function executeGraphQuery(
 export async function createBlobAttachment(
   input: CreateBlobAttachmentInput,
 ): Promise<BlobAttachmentResponse> {
-  return invoke<BlobAttachmentResponse>("admin_console_create_blob_attachment", {
-    input,
-  });
+  return invoke<BlobAttachmentResponse>(
+    "admin_console_create_blob_attachment",
+    {
+      input,
+    },
+  );
 }
 
 export async function whoAmI(): Promise<PrincipalSession | null> {
@@ -899,7 +936,9 @@ export async function validateDomainSchema(
 export async function planDomainSchema(
   input: SchemaDraftInput,
 ): Promise<PlanDomainSchemaResponse> {
-  return invoke<PlanDomainSchemaResponse>("admin_plan_domain_schema", { input });
+  return invoke<PlanDomainSchemaResponse>("admin_plan_domain_schema", {
+    input,
+  });
 }
 
 export async function applyDomainSchemaPlan(
@@ -1150,7 +1189,9 @@ export async function lexicalSearch(
 export async function getLexicalIndexStatus(
   input: LexicalIndexScopeInput,
 ): Promise<LexicalIndexStatus> {
-  return invoke<LexicalIndexStatus>("client_get_lexical_index_status", { input });
+  return invoke<LexicalIndexStatus>("client_get_lexical_index_status", {
+    input,
+  });
 }
 
 export async function rebuildLexicalIndex(
@@ -1183,7 +1224,10 @@ export async function rebuildSemanticRule(
   input: RebuildSemanticRuleInput,
 ): Promise<RebuildSemanticRuleResponse> {
   try {
-    return await invoke<RebuildSemanticRuleResponse>("admin_rebuild_semantic_rule", { input });
+    return await invoke<RebuildSemanticRuleResponse>(
+      "admin_rebuild_semantic_rule",
+      { input },
+    );
   } catch (err) {
     throw normalizeAppError(err, "Failed to rebuild semantic rule");
   }
@@ -1309,13 +1353,17 @@ export async function listBackupRepositories(
 export async function createBackupRepository(
   input: BackupRepositoryInput,
 ): Promise<BackupRepositoryInfo> {
-  return invoke<BackupRepositoryInfo>("admin_create_backup_repository", { input });
+  return invoke<BackupRepositoryInfo>("admin_create_backup_repository", {
+    input,
+  });
 }
 
 export async function updateBackupRepository(
   input: BackupRepositoryInput,
 ): Promise<BackupRepositoryInfo> {
-  return invoke<BackupRepositoryInfo>("admin_update_backup_repository", { input });
+  return invoke<BackupRepositoryInfo>("admin_update_backup_repository", {
+    input,
+  });
 }
 
 export async function validateBackupRepository(
@@ -1339,9 +1387,12 @@ export async function deleteBackupRepository(
 export async function planRepositoryRetention(
   input: PlanRepositoryRetentionInput,
 ): Promise<RepositoryRetentionResponse> {
-  return invoke<RepositoryRetentionResponse>("admin_plan_repository_retention", {
-    input,
-  });
+  return invoke<RepositoryRetentionResponse>(
+    "admin_plan_repository_retention",
+    {
+      input,
+    },
+  );
 }
 
 export async function applyRepositoryRetention(
@@ -1385,9 +1436,12 @@ export async function getBackupOperation(
 export async function cancelBackupOperation(
   input: CancelBackupOperationInput,
 ): Promise<CancelBackupOperationResponse> {
-  return invoke<CancelBackupOperationResponse>("admin_cancel_backup_operation", {
-    input,
-  });
+  return invoke<CancelBackupOperationResponse>(
+    "admin_cancel_backup_operation",
+    {
+      input,
+    },
+  );
 }
 
 export async function listBackupOperations(
@@ -1839,13 +1893,17 @@ export async function listManagedInferenceProfileUsage(
 export async function listManagedAnalyzers(
   input: ListManagedAnalyzersInput,
 ): Promise<ManagedAnalyzerInfo[]> {
-  return invoke<ManagedAnalyzerInfo[]>("admin_list_managed_analyzers", { input });
+  return invoke<ManagedAnalyzerInfo[]>("admin_list_managed_analyzers", {
+    input,
+  });
 }
 
 export async function createManagedAnalyzer(
   input: CreateManagedAnalyzerInput,
 ): Promise<ManagedAnalyzerInfo> {
-  return invoke<ManagedAnalyzerInfo>("admin_create_managed_analyzer", { input });
+  return invoke<ManagedAnalyzerInfo>("admin_create_managed_analyzer", {
+    input,
+  });
 }
 
 export async function listManagedAnalyzerVersions(
@@ -1878,13 +1936,17 @@ export async function manageAnalyzerVersionLifecycle(
 export async function deleteManagedAnalyzer(
   input: DeleteManagedAnalyzerInput,
 ): Promise<AnalyzerOperationInfo> {
-  return invoke<AnalyzerOperationInfo>("admin_delete_managed_analyzer", { input });
+  return invoke<AnalyzerOperationInfo>("admin_delete_managed_analyzer", {
+    input,
+  });
 }
 
 export async function listManagedAnalyzerUsage(
   input: ManagedAnalyzerUsageInput,
 ): Promise<AnalyzerUsageInfo[]> {
-  return invoke<AnalyzerUsageInfo[]>("admin_list_managed_analyzer_usage", { input });
+  return invoke<AnalyzerUsageInfo[]>("admin_list_managed_analyzer_usage", {
+    input,
+  });
 }
 
 export async function listManagedEmbeddingDefinitions(
@@ -1959,13 +2021,17 @@ export async function listEmbeddingSets(
 export async function listDerivedDataWork(
   input: EmbeddingScopeInput,
 ): Promise<DerivedDataWorkInfo[]> {
-  return invoke<DerivedDataWorkInfo[]>("client_list_derived_data_work", { input });
+  return invoke<DerivedDataWorkInfo[]>("client_list_derived_data_work", {
+    input,
+  });
 }
 
 export async function startDerivedEmbeddingUpload(
   input: StartDerivedEmbeddingUploadInput,
 ): Promise<EmbeddingSetInfo> {
-  return invoke<EmbeddingSetInfo>("client_start_derived_embedding_upload", { input });
+  return invoke<EmbeddingSetInfo>("client_start_derived_embedding_upload", {
+    input,
+  });
 }
 
 export async function uploadEmbeddingBatch(
@@ -2093,9 +2159,12 @@ export async function setPhase3CredentialStatus(
 export async function deletePhase3Credential(
   input: DeletePhase3CredentialInput,
 ): Promise<DeletePhase3CredentialResponse> {
-  return invoke<DeletePhase3CredentialResponse>("admin_delete_phase3_credential", {
-    input,
-  });
+  return invoke<DeletePhase3CredentialResponse>(
+    "admin_delete_phase3_credential",
+    {
+      input,
+    },
+  );
 }
 
 export async function listInferenceUsageEvents(
@@ -2110,6 +2179,133 @@ export async function summarizeInferenceUsage(
   input: SummarizeUsageInput,
 ): Promise<SummarizeUsageResponse> {
   return invoke<SummarizeUsageResponse>("admin_summarize_inference_usage", {
+    input,
+  });
+}
+
+export async function listIndexes(
+  input: ListIndexesInput,
+): Promise<IndexInfo[]> {
+  return invoke<IndexInfo[]>("admin_list_indexes", { input });
+}
+
+export async function listIndexVersions(
+  input: ListIndexVersionsInput,
+): Promise<IndexVersionInfo[]> {
+  return invoke<IndexVersionInfo[]>("admin_list_index_versions", { input });
+}
+
+export async function listIndexGenerations(
+  input: ListIndexGenerationsInput,
+): Promise<IndexGenerationInfo[]> {
+  return invoke<IndexGenerationInfo[]>("admin_list_index_generations", {
+    input,
+  });
+}
+
+export async function manageIndexVersion(
+  input: ManageIndexVersionInput,
+): Promise<IndexVersionInfo> {
+  return invoke<IndexVersionInfo>("admin_manage_index_version", { input });
+}
+
+export async function deleteIndex(
+  input: DeleteIndexInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>("admin_delete_index", {
+    input,
+  });
+}
+
+export async function inspectRetrievalMaintenance(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceStatusInfo> {
+  return invoke<RetrievalMaintenanceStatusInfo>(
+    "admin_inspect_retrieval_maintenance",
+    { input },
+  );
+}
+
+export async function validateRetrievalMaintenance(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceValidationInfo> {
+  return invoke<RetrievalMaintenanceValidationInfo>(
+    "admin_validate_retrieval_maintenance",
+    { input },
+  );
+}
+
+export async function startRetrievalRebuild(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_retrieval_rebuild",
+    {
+      input,
+    },
+  );
+}
+
+export async function startRetrievalCompaction(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_retrieval_compaction",
+    { input },
+  );
+}
+
+export async function startRetrievalReconciliation(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_retrieval_reconciliation",
+    { input },
+  );
+}
+
+export async function getRetrievalMaintenanceOperation(
+  input: CancelRetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_get_retrieval_maintenance_operation",
+    { input },
+  );
+}
+
+export async function cancelRetrievalMaintenanceOperation(
+  input: CancelRetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_cancel_retrieval_maintenance_operation",
+    { input },
+  );
+}
+
+export async function executeExactRetrieval(
+  input: ExecuteExactRetrievalInput,
+): Promise<RetrievalPageInfo> {
+  return invoke<RetrievalPageInfo>("client_execute_exact_retrieval", { input });
+}
+
+export async function continueExactRetrieval(
+  input: ContinueExactRetrievalInput,
+): Promise<RetrievalPageInfo> {
+  return invoke<RetrievalPageInfo>("client_continue_exact_retrieval", {
+    input,
+  });
+}
+
+export async function cancelExactRetrieval(
+  input: ContinueExactRetrievalInput,
+): Promise<void> {
+  return invoke<void>("client_cancel_exact_retrieval", { input });
+}
+
+export async function explainExactRetrieval(
+  input: ExecuteExactRetrievalInput,
+): Promise<ExplainRetrievalInfo> {
+  return invoke<ExplainRetrievalInfo>("client_explain_exact_retrieval", {
     input,
   });
 }

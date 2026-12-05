@@ -488,6 +488,7 @@ pub async fn admin_rebuild_semantic_rule(
         domain: None,
         retry_disposition: None,
         metadata: None,
+        ..Default::default()
     })?;
     let response: RebuildSemanticRuleResponse = authenticated_rpc!(
         session._client,
@@ -560,6 +561,7 @@ fn rebuild_response_info(
         domain: None,
         retry_disposition: None,
         metadata: None,
+        ..Default::default()
     })?;
     let reliability = response.reliability.ok_or_else(|| ConsoleCommandError {
         kind: mycel_sdk::ErrorKind::Internal.as_str().to_string(),
@@ -570,6 +572,7 @@ fn rebuild_response_info(
         domain: None,
         retry_disposition: None,
         metadata: None,
+        ..Default::default()
     })?;
     Ok(RebuildSemanticRuleResponseInfo {
         rebuild: rebuild_status_info(rebuild),

@@ -454,6 +454,7 @@ fn authentication_error(message: impl Into<String>) -> ConsoleCommandError {
         domain: None,
         retry_disposition: None,
         metadata: None,
+        ..Default::default()
     }
 }
 
@@ -467,6 +468,7 @@ fn unavailable_error(message: impl Into<String>) -> ConsoleCommandError {
         domain: None,
         retry_disposition: None,
         metadata: None,
+        ..Default::default()
     }
 }
 
@@ -480,6 +482,7 @@ fn response_error(message: impl Into<String>) -> ConsoleCommandError {
         domain: None,
         retry_disposition: None,
         metadata: None,
+        ..Default::default()
     }
 }
 

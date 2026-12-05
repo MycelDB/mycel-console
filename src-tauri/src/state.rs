@@ -27,6 +27,8 @@ pub struct AppState {
     pub client_query: RwLock<Option<ClientQuerySession>>,
     pub schema_plans: RwLock<std::collections::HashMap<String, mycel_sdk::SchemaPlanHandle>>,
     pub embedding_uploads: RwLock<std::collections::HashMap<String, EmbeddingUploadSession>>,
+    pub retrieval_pages:
+        RwLock<std::collections::HashMap<String, Option<mycel_sdk::RetrievalPager>>>,
 }
 
 pub struct EmbeddingUploadSession {
@@ -40,6 +42,7 @@ impl Default for AppState {
             client_query: RwLock::new(None),
             schema_plans: RwLock::new(std::collections::HashMap::new()),
             embedding_uploads: RwLock::new(std::collections::HashMap::new()),
+            retrieval_pages: RwLock::new(std::collections::HashMap::new()),
         }
     }
 }

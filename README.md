@@ -11,15 +11,15 @@ Mycel Console is a React/Vite application packaged with Tauri. It connects to `m
 
 Console release lines are certified with one exact Rust SDK contract and matching Mycel API/daemon line. A successful connection or health check is not compatibility evidence.
 
-| Console line | Rust SDK contract | Supported daemon/API line | Notes |
-| --- | --- | --- | --- |
-| `v0.20.x` | `v0.20.x` | `v0.20.x` | Does not support the v0.21 enum-only semantic trigger contract. |
-| `v0.21.1` | exact `mycel-sdk v0.21.1` at `f8c9b1d95d976f8b12b0acba22cba4a1f81d44a7` | `v0.21.x` | Uses channel-owned Search queries and enum-only semantic trigger events. Older daemon lines are not certified. |
-| `v0.22.x` | exact `mycel-sdk v0.22.0` at `87de6c921dbc175bf6b2dc20213855b58e2912c2` | `v0.22.x` | Adds provider-budget configuration and certifies the v0.22 API/daemon contract. |
-| `v0.23.x` | exact `mycel-sdk v0.23.0` at `ab54de0ad8c17819a0ad67bd39cffc46a3c85454` | `v0.23.x` | Adds hybrid semantic projection consistency controls and per-channel search diagnostics. Older daemon lines are not certified. |
-| `v0.24.x` | exact `mycel-sdk v0.24.0` at `7030f0e0d6cef6309be87fd21cbbf5455018ebe6` | `v0.24.x` | Adds backup validation, quiesce admission, and restored-derived readiness evidence for the v0.24 production backup/restore contract. Older daemon lines are not certified. |
-| `v0.25.x` | exact `mycel-sdk v0.25.0` at `e0499e4aa11fc36cee4a2e34063ea762893ed1ef` | `v0.25.x` | Uses the repository-only, deployment-wide backup API. Local backup files/trigger/list/delete and cluster-specific backup helper names are not part of this Console line. |
-| `v0.26.x` | exact `mycel-sdk v0.26.0` at `33c7e643b679111398dcaf8a340572cc3cce56f5` | `v0.26.x` | Adds the Usage page for space/domain snapshots, scoped accounting health and explicit reconciliation. Logical graph payload bytes are separate from physical storage diagnostics. No usage-limit management. |
+| Console line | Rust SDK contract                                                       | Supported daemon/API line | Notes                                                                                                                                                                                                        |
+| ------------ | ----------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `v0.20.x`    | `v0.20.x`                                                               | `v0.20.x`                 | Does not support the v0.21 enum-only semantic trigger contract.                                                                                                                                              |
+| `v0.21.1`    | exact `mycel-sdk v0.21.1` at `f8c9b1d95d976f8b12b0acba22cba4a1f81d44a7` | `v0.21.x`                 | Uses channel-owned Search queries and enum-only semantic trigger events. Older daemon lines are not certified.                                                                                               |
+| `v0.22.x`    | exact `mycel-sdk v0.22.0` at `87de6c921dbc175bf6b2dc20213855b58e2912c2` | `v0.22.x`                 | Adds provider-budget configuration and certifies the v0.22 API/daemon contract.                                                                                                                              |
+| `v0.23.x`    | exact `mycel-sdk v0.23.0` at `ab54de0ad8c17819a0ad67bd39cffc46a3c85454` | `v0.23.x`                 | Adds hybrid semantic projection consistency controls and per-channel search diagnostics. Older daemon lines are not certified.                                                                               |
+| `v0.24.x`    | exact `mycel-sdk v0.24.0` at `7030f0e0d6cef6309be87fd21cbbf5455018ebe6` | `v0.24.x`                 | Adds backup validation, quiesce admission, and restored-derived readiness evidence for the v0.24 production backup/restore contract. Older daemon lines are not certified.                                   |
+| `v0.25.x`    | exact `mycel-sdk v0.25.0` at `e0499e4aa11fc36cee4a2e34063ea762893ed1ef` | `v0.25.x`                 | Uses the repository-only, deployment-wide backup API. Local backup files/trigger/list/delete and cluster-specific backup helper names are not part of this Console line.                                     |
+| `v0.26.x`    | exact `mycel-sdk v0.26.0` at `33c7e643b679111398dcaf8a340572cc3cce56f5` | `v0.26.x`                 | Adds the Usage page for space/domain snapshots, scoped accounting health and explicit reconciliation. Logical graph payload bytes are separate from physical storage diagnostics. No usage-limit management. |
 
 Semantic trigger events are mapped to generated `SemanticTriggerEventType` values at the Tauri boundary. The Console never reads or dual-writes legacy trigger strings, preserves unknown numeric projections as unsupported diagnostics, and refuses to save unresolved values. Search uses strict semantic projection consistency by default; relaxed bounded-stale or best-effort policies are opt-in per hybrid request and affect retrieval freshness only, not graph authorization or visibility.
 
@@ -30,6 +30,24 @@ npm run validate:mycel-compatibility
 ```
 
 Missing metadata, unknown schema/API lines, mismatched Console or SDK versions, mutable SDK refs, and contradictory compatibility declarations fail closed.
+
+## Exact retrieval and index UX
+
+The Exact Retrieval page provides typed Float32 and managed natural-language
+execution with independent freshness, coverage, exact-accuracy, partial-result,
+and bounded-wait controls. Retained pagination uses a local session handle;
+query vectors and daemon continuation tokens remain inside the Tauri/Rust
+boundary. Structured coverage, limit, inference, revision, and retry evidence is
+rendered without provider bodies or internal causes. Explain is clearly marked
+as read-only and side-effect free.
+
+The Indexes page separates authoritative logical indexes and immutable versions
+from node-local rebuildable generations. Exact `index.*` and
+`retrieval.maintenance.*` capabilities gate controls. Maintenance inspection and
+validation are read-only; lifecycle, rebuild, compaction, reconciliation,
+delete, and cancellation actions require explicit review. Operation status
+remains visible without exposing etags, fingerprints, manifest
+digests, raw vectors, authorization revisions, or local paths.
 
 ## Backup UX model
 

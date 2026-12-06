@@ -47,6 +47,7 @@ pub struct ExecuteExactRetrievalInput {
     pub page_size: u32,
     pub freshness: String,
     pub coverage: String,
+    pub accuracy: String,
     pub partial_results: String,
     pub budget: Option<RetrievalBudgetInput>,
     pub exact_revision: Option<String>,
@@ -106,6 +107,8 @@ pub struct RetrievalPageInfo {
     pub visible_revision: Option<String>,
     pub requested_coverage: String,
     pub achieved_coverage: String,
+    pub requested_accuracy: String,
+    pub achieved_accuracy: String,
     pub fallback: String,
     pub paths: Vec<RetrievalPathEvidenceInfo>,
     pub partial: bool,
@@ -136,6 +139,7 @@ pub struct ExplainRetrievalInfo {
     pub operators: Vec<ExplainRetrievalOperatorInfo>,
     pub preconditions: Vec<ExplainRetrievalPreconditionInfo>,
     pub requested_coverage: String,
+    pub requested_accuracy: String,
     pub planned_fallback: String,
     pub resolved_index_id: String,
     pub resolved_index_version_id: String,
@@ -268,6 +272,7 @@ pub async fn client_explain_exact_retrieval(
         .explain_retrieval(explain)
         .await
         .map_err(sdk_error)?;
+    let requested_policy = response.requested_policy.unwrap_or_default();
     Ok(ExplainRetrievalInfo {
         operators: response.operators.into_iter().map(operator_info).collect(),
         preconditions: response
@@ -279,10 +284,8 @@ pub async fn client_explain_exact_retrieval(
                 satisfied: value.satisfied,
             })
             .collect(),
-        requested_coverage: response
-            .requested_policy
-            .map(|policy| enum_name::<IndexCoveragePolicy>(policy.coverage))
-            .unwrap_or_default(),
+        requested_coverage: enum_name::<IndexCoveragePolicy>(requested_policy.coverage),
+        requested_accuracy: enum_name::<AccuracyPolicy>(requested_policy.accuracy),
         planned_fallback: enum_name::<RetrievalFallback>(response.planned_fallback),
         resolved_index_id: response.resolved_index_id,
         resolved_index_version_id: response.resolved_index_version_id,
@@ -328,7 +331,7 @@ fn build_request(
         policy: RetrievalPolicyOptions {
             freshness: parse_freshness(&input.freshness)?,
             coverage: parse_coverage(&input.coverage)?,
-            accuracy: AccuracyPolicy::Exact,
+            accuracy: parse_accuracy(&input.accuracy)?,
             partial_results: parse_partial(&input.partial_results)?,
             budget: input.budget.map(parse_budget).transpose()?,
         },
@@ -416,6 +419,15 @@ fn parse_coverage(value: &str) -> Result<IndexCoveragePolicy, ConsoleCommandErro
     }
 }
 
+fn parse_accuracy(value: &str) -> Result<AccuracyPolicy, ConsoleCommandError> {
+    match value {
+        "exact" => Ok(AccuracyPolicy::Exact),
+        "approximate" => Ok(AccuracyPolicy::Approximate),
+        "auto" => Ok(AccuracyPolicy::Auto),
+        _ => Err(validation_error("Accuracy policy is invalid")),
+    }
+}
+
 fn parse_partial(value: &str) -> Result<PartialResultPolicy, ConsoleCommandError> {
     match value {
         "disallow" => Ok(PartialResultPolicy::Disallow),
@@ -436,19 +448,17 @@ fn page_info(
         .map(|path| path.fallback.clone())
         .unwrap_or_else(|| "None".into());
     let statistics = response.execution_statistics.unwrap_or_default();
+    let requested_policy = evidence.requested_policy.unwrap_or_default();
+    let achieved_policy = evidence.achieved_policy.unwrap_or_default();
     RetrievalPageInfo {
         results: response.results.into_iter().map(result_info).collect(),
         requested_revision: revision_string(evidence.requested_revision),
         served_revision: revision_string(evidence.served_revision),
         visible_revision: revision_string(evidence.visible_revision),
-        requested_coverage: evidence
-            .requested_policy
-            .map(|policy| enum_name::<IndexCoveragePolicy>(policy.coverage))
-            .unwrap_or_default(),
-        achieved_coverage: evidence
-            .achieved_policy
-            .map(|policy| enum_name::<IndexCoveragePolicy>(policy.coverage))
-            .unwrap_or_default(),
+        requested_coverage: enum_name::<IndexCoveragePolicy>(requested_policy.coverage),
+        achieved_coverage: enum_name::<IndexCoveragePolicy>(achieved_policy.coverage),
+        requested_accuracy: enum_name::<AccuracyPolicy>(requested_policy.accuracy),
+        achieved_accuracy: enum_name::<AccuracyPolicy>(achieved_policy.accuracy),
         fallback,
         paths,
         partial: evidence.partial,
@@ -569,11 +579,23 @@ mod tests {
             page_size: 5,
             freshness: "currentOnly".into(),
             coverage: "indexOnly".into(),
+            accuracy: "exact".into(),
             partial_results: "disallow".into(),
             budget: None,
             exact_revision: None,
             retrieval_request_id: "request-1".into(),
         }
+    }
+
+    #[test]
+    fn accuracy_inputs_are_typed_and_fail_closed() {
+        assert_eq!(parse_accuracy("exact").unwrap(), AccuracyPolicy::Exact);
+        assert_eq!(
+            parse_accuracy("approximate").unwrap(),
+            AccuracyPolicy::Approximate
+        );
+        assert_eq!(parse_accuracy("auto").unwrap(), AccuracyPolicy::Auto);
+        assert!(parse_accuracy("caller-effort").is_err());
     }
 
     #[test]

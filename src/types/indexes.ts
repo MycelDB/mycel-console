@@ -24,6 +24,8 @@ export type IndexVersionInfo = {
   embeddingTypeId: string;
   metric: string;
   permittedAlgorithms: string[];
+  hnswMaximumConnections?: number;
+  hnswConstructionEffort?: number;
   lifecycle: string;
   readiness: string;
   diagnostics: Array<{ code: string; severity: string; message: string }>;

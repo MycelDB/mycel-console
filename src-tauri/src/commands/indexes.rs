@@ -125,6 +125,8 @@ pub struct IndexVersionInfo {
     pub embedding_type_id: String,
     pub metric: String,
     pub permitted_algorithms: Vec<String>,
+    pub hnsw_maximum_connections: Option<u32>,
+    pub hnsw_construction_effort: Option<u32>,
     pub lifecycle: String,
     pub readiness: String,
     pub diagnostics: Vec<DiagnosticInfo>,
@@ -564,6 +566,7 @@ fn index_version_info(value: IndexVersion) -> IndexVersionInfo {
     let membership = value.membership.unwrap_or_default();
     let partitioning = value.partitioning.unwrap_or_default();
     let vector = value.vector_configuration.unwrap_or_default();
+    let hnsw = vector.hnsw.clone();
     IndexVersionInfo {
         index_version_id: value.index_version_id,
         index_id: value.index_id,
@@ -581,6 +584,10 @@ fn index_version_info(value: IndexVersion) -> IndexVersionInfo {
             .into_iter()
             .map(enum_name::<mycel_sdk::proto::admin::v1::IndexAlgorithm>)
             .collect(),
+        hnsw_maximum_connections: hnsw
+            .as_ref()
+            .and_then(|configuration| configuration.maximum_connections),
+        hnsw_construction_effort: hnsw.and_then(|configuration| configuration.construction_effort),
         lifecycle: enum_name::<mycel_sdk::proto::admin::v1::IndexVersionLifecycle>(value.lifecycle),
         readiness: enum_name::<mycel_sdk::proto::common::v1::ResourceReadiness>(value.readiness),
         diagnostics: value.diagnostics.into_iter().map(diagnostic_info).collect(),
@@ -603,6 +610,8 @@ fn empty_index_version_info() -> IndexVersionInfo {
         embedding_type_id: String::new(),
         metric: String::new(),
         permitted_algorithms: Vec::new(),
+        hnsw_maximum_connections: None,
+        hnsw_construction_effort: None,
         lifecycle: String::new(),
         readiness: String::new(),
         diagnostics: Vec::new(),
@@ -726,9 +735,19 @@ mod tests {
             index_id: "index-1".into(),
             etag: vec![0xde, 0xad, 0xbe, 0xef],
             structural_fingerprint: vec![1, 2, 3],
+            vector_configuration: Some(mycel_sdk::proto::admin::v1::VectorIndexConfiguration {
+                hnsw: Some(mycel_sdk::proto::admin::v1::HnswConstructionConfiguration {
+                    maximum_connections: Some(32),
+                    construction_effort: Some(400),
+                }),
+                ..Default::default()
+            }),
             ..Default::default()
         };
-        let encoded = serde_json::to_string(&index_version_info(value)).unwrap();
+        let info = index_version_info(value);
+        assert_eq!(info.hnsw_maximum_connections, Some(32));
+        assert_eq!(info.hnsw_construction_effort, Some(400));
+        let encoded = serde_json::to_string(&info).unwrap();
         assert!(!encoded.contains("etag"));
         assert!(!encoded.contains("fingerprint"));
         assert!(!encoded.contains("deadbeef"));

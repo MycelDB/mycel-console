@@ -4,6 +4,7 @@ export type RetrievalQueryMode = "typedVector" | "naturalLanguage";
 export type RetrievalFreshnessPolicy = "currentOnly" | "allowStale";
 export type RetrievalCoveragePolicy =
   "indexOnly" | "snapshotComplete" | "waitForIndex";
+export type RetrievalAccuracyPolicy = "exact" | "approximate" | "auto";
 export type RetrievalPartialResultPolicy = "disallow" | "allow";
 
 export type RetrievalBudgetInput = {
@@ -31,6 +32,7 @@ export type ExecuteExactRetrievalInput = {
   pageSize: number;
   freshness: RetrievalFreshnessPolicy;
   coverage: RetrievalCoveragePolicy;
+  accuracy: RetrievalAccuracyPolicy;
   partialResults: RetrievalPartialResultPolicy;
   budget?: RetrievalBudgetInput;
   exactRevision?: string;
@@ -78,6 +80,8 @@ export type RetrievalPageInfo = {
   visibleRevision?: string;
   requestedCoverage: string;
   achievedCoverage: string;
+  requestedAccuracy: string;
+  achievedAccuracy: string;
   fallback: string;
   paths: RetrievalPathEvidenceInfo[];
   partial: boolean;
@@ -112,6 +116,7 @@ export type ExplainRetrievalInfo = {
     satisfied: boolean;
   }>;
   requestedCoverage: string;
+  requestedAccuracy: string;
   plannedFallback: string;
   resolvedIndexId: string;
   resolvedIndexVersionId: string;

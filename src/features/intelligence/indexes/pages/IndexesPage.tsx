@@ -525,9 +525,17 @@ export function IndexesPage({
                   </div>
                   <ResourceIdText value={version.indexVersionId} />
                   <Text intent="muted">
-                    {version.metric} · {version.partitionMode} · activation
+                    {version.metric} · {version.partitionMode} · algorithms{" "}
+                    {version.permittedAlgorithms.join(", ") || "none"} · activation
                     revision {version.activationRevision || "not active"}
                   </Text>
+                  {version.hnswMaximumConnections !== undefined ||
+                  version.hnswConstructionEffort !== undefined ? (
+                    <Text intent="muted">
+                      HNSW M {version.hnswMaximumConnections ?? "default"} ·
+                      efConstruction {version.hnswConstructionEffort ?? "default"}
+                    </Text>
+                  ) : null}
                 </button>
                 {version.diagnostics.map((diagnostic) => (
                   <Alert

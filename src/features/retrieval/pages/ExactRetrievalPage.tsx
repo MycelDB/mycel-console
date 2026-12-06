@@ -88,6 +88,8 @@ export function ExactRetrievalPage({
   const [indexVersionId, setIndexVersionId] = useState("");
   const [coverage, setCoverage] =
     useState<ExecuteExactRetrievalInput["coverage"]>("snapshotComplete");
+  const [accuracy, setAccuracy] =
+    useState<ExecuteExactRetrievalInput["accuracy"]>("exact");
   const [freshness, setFreshness] =
     useState<ExecuteExactRetrievalInput["freshness"]>("currentOnly");
   const [partialResults, setPartialResults] =
@@ -193,6 +195,7 @@ export function ExactRetrievalPage({
       pageSize,
       freshness,
       coverage,
+      accuracy,
       partialResults,
       budget: maximumWaitMilliseconds.trim()
         ? { maximumWaitMilliseconds: Number(maximumWaitMilliseconds) }
@@ -279,8 +282,8 @@ export function ExactRetrievalPage({
     <div className="space-y-6">
       <PageHeader
         eyebrow="Search"
-        title="Exact Retrieval"
-        description="Run exact Float32 vector retrieval with explicit freshness, coverage, accuracy, and partial-result policies."
+        title="Vector Retrieval"
+        description="Run exact or accelerated Float32 vector retrieval with explicit freshness, coverage, accuracy, and partial-result policies."
       />
       <Alert variant="info" title="Execution contract">
         Typed vectors never invoke inference. Natural-language execution may
@@ -400,6 +403,18 @@ export function ExactRetrievalPage({
                 label: "Snapshot complete",
                 hint: "prove authorized coverage",
               },
+            ]}
+          />
+          <Select
+            label="Accuracy"
+            value={accuracy}
+            onChange={(value) =>
+              setAccuracy(value as ExecuteExactRetrievalInput["accuracy"])
+            }
+            options={[
+              { value: "exact", label: "Exact" },
+              { value: "approximate", label: "Approximate" },
+              { value: "auto", label: "Auto" },
             ]}
           />
           <Select
@@ -532,8 +547,8 @@ function ExplainPanel({ value }: { value: ExplainRetrievalInfo }) {
         Read-only plan
       </h2>
       <Text>
-        Coverage {value.requestedCoverage}; planned fallback{" "}
-        {value.plannedFallback}; provider required at execution:{" "}
+        Coverage {value.requestedCoverage}; accuracy {value.requestedAccuracy};
+        planned fallback {value.plannedFallback}; provider required at execution:{" "}
         {value.providerInvocationRequiredAtExecution ? "yes" : "no"}.
       </Text>
       {value.preconditions.map((precondition) => (
@@ -579,7 +594,8 @@ function ResultsPanel({
         <Text intent="muted">
           Requested revision {value.requestedRevision || "latest"}; served{" "}
           {value.servedRevision || "—"}; coverage {value.achievedCoverage};
-          fallback {value.fallback}; vectors scored {value.vectorsScored}.
+          accuracy {value.requestedAccuracy} → {value.achievedAccuracy}; fallback{" "}
+          {value.fallback}; vectors scored {value.vectorsScored}.
         </Text>
       </div>
       {value.partial || value.truncated ? (

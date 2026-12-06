@@ -48,6 +48,8 @@ function page(overrides: Partial<RetrievalPageInfo> = {}): RetrievalPageInfo {
     visibleRevision: "10",
     requestedCoverage: "SnapshotComplete",
     achievedCoverage: "SnapshotComplete",
+    requestedAccuracy: "Exact",
+    achievedAccuracy: "Exact",
     fallback: "None",
     paths: [],
     partial: false,
@@ -88,6 +90,7 @@ function renderPage(
         operators: [],
         preconditions: [],
         requestedCoverage: "SnapshotComplete",
+        requestedAccuracy: "Exact",
         plannedFallback: "None",
         resolvedIndexId: "index-1",
         resolvedIndexVersionId: "index-version-1",
@@ -128,6 +131,7 @@ test("executes natural-language exact retrieval and continues retained paginatio
       queryMode: "naturalLanguage",
       queryText: "find the recovery note",
       coverage: "snapshotComplete",
+      accuracy: "exact",
       freshness: "currentOnly",
       partialResults: "disallow",
     }),
@@ -144,6 +148,35 @@ test("executes natural-language exact retrieval and continues retained paginatio
     }),
   );
   expect(await screen.findByText("Node:node-2")).toBeInTheDocument();
+});
+
+test("submits approximate accuracy and renders requested versus achieved evidence", async () => {
+  const executeService = jest.fn().mockResolvedValue(
+    page({
+      requestedAccuracy: "Approximate",
+      achievedAccuracy: "Approximate",
+    }),
+  );
+  renderPage({ executeService });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Domain")).toHaveValue("domain-1"),
+  );
+  await userEvent.type(
+    screen.getByLabelText("Embedding definition version ID"),
+    "definition-version-1",
+  );
+  await userEvent.selectOptions(screen.getByLabelText("Input"), "typedVector");
+  await userEvent.type(screen.getByLabelText(/Float32 components/), "1, 0");
+  await userEvent.type(screen.getByLabelText("Embedding type ID"), "type-1");
+  await userEvent.selectOptions(screen.getByLabelText("Accuracy"), "approximate");
+  await userEvent.click(screen.getByRole("button", { name: "Execute" }));
+
+  await waitFor(() =>
+    expect(executeService).toHaveBeenCalledWith(
+      expect.objectContaining({ accuracy: "approximate" }),
+    ),
+  );
+  expect(await screen.findByText(/accuracy Approximate → Approximate/)).toBeInTheDocument();
 });
 
 test("cancels retained pagination using only the local session handle", async () => {

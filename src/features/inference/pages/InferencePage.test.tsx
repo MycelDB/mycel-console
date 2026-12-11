@@ -6,6 +6,7 @@ import type {
   ApplyInferencePackageResponse,
   ListInferencePackagesInput,
   ListInferencePackagesResponse,
+  ManagedInferenceAttemptInfo,
 } from "../../../types/inference";
 
 const packagesResponse: ListInferencePackagesResponse = {
@@ -98,6 +99,11 @@ function renderPage(
         vectorStoreCount: 1,
         capabilityCount: 2,
       }),
+    listManagedInferenceCatalogResourcesService: jest.fn().mockResolvedValue([]),
+    createManagedInferenceCatalogResourceService: jest.fn(),
+    listManagedInferenceCatalogVersionsService: jest.fn().mockResolvedValue([]),
+    createManagedInferenceCatalogVersionService: jest.fn(),
+    manageInferenceCatalogVersionService: jest.fn(),
     listModelEndpointsService: jest.fn().mockResolvedValue({
       modelEndpoints: [
         {
@@ -159,6 +165,17 @@ function renderPage(
       ],
       nextPageToken: "",
     }),
+    getPhase3ControlPlaneService: jest.fn().mockResolvedValue({
+      profiles: [],
+      credentials: [],
+      budgets: [],
+      analyzers: [],
+      grants: [],
+      policies: [],
+      unresolvedEmbeddingClaims: 0,
+    }),
+    createPhase3CredentialService: jest.fn(),
+    rotatePhase3CredentialService: jest.fn(),
     listModelEndpointCapabilitiesService: jest.fn().mockResolvedValue({
       modelEndpointCapabilities: [
         {
@@ -219,6 +236,68 @@ async function submitInferencePackageImport() {
     screen.getByRole("button", { name: /^import package$/i }),
   );
 }
+
+test("lists authoritative attempts with conservative accounting evidence", async () => {
+  const attempt = {
+    inferenceAttemptId: "attempt-1",
+    requestId: "request-1",
+    duplicateOfAttemptId: "",
+    spaceId: "",
+    domainId: "",
+    workloadPrincipalId: "actor-1",
+    operation: "chat",
+    usageMode: "interactive",
+    state: "ambiguous",
+    inferenceProfileVersionId: "profile-version-1",
+    endpointVersionId: "endpoint-version-1",
+    modelVersionId: "model-version-1",
+    capabilityVersionId: "capability-version-1",
+    inferenceCredentialId: "credential-1",
+    credentialGrantId: "grant-1",
+    authorizationPolicyId: "policy-1",
+    budgetPolicyVersionId: "budget-version-1",
+    budgetReservationId: "reservation-1",
+    priceDefinitionVersionId: "price-version-1",
+    reservedCostMicros: 45,
+    sequence: 3,
+    providerStartFenced: true,
+    usageKnown: false,
+    outcomeKnown: false,
+    providerDurationKnown: false,
+    inputTokens: 100,
+    outputTokens: 50,
+    providerMillis: 1000,
+    chargedCostMicros: 0,
+    errorReason: "provider_outcome_ambiguous",
+    providerRequestId: "provider-request-1",
+    sanitizedEvidence: { route_priority: "0" },
+    admittedTime: "100",
+    providerStartTime: "101",
+    completedTime: "102",
+    updateTime: "102",
+  } satisfies ManagedInferenceAttemptInfo;
+  const listManagedInferenceAttemptsService = jest.fn().mockResolvedValue({
+    attempts: [attempt],
+    nextPageToken: "",
+  });
+  renderAccessPage({
+    listManagedInferenceAttemptsService,
+    listSpacesService: jest.fn().mockResolvedValue({
+      spaces: [],
+      nextPageToken: "",
+    }),
+  });
+
+  await userEvent.click(screen.getByRole("tab", { name: "Attempts" }));
+
+  expect(await screen.findByText("attempt-1")).toBeInTheDocument();
+  expect(screen.getByText("Conservatively reserved")).toBeInTheDocument();
+  expect(listManagedInferenceAttemptsService).toHaveBeenCalledWith({
+    spaceId: "",
+    domainId: "",
+    pageSize: 100,
+  });
+});
 
 test("uses a supported concrete OpenAI model in the setup wizard", async () => {
   renderAccessPage();
@@ -1207,7 +1286,7 @@ test("refresh invokes the selected catalog service", async () => {
   await screen.findByText("openai/gpt-5.6-terra");
   await userEvent.click(screen.getByRole("tab", { name: "Endpoints" }));
   await screen.findByText("Openai Compatible");
-  await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
+  await userEvent.click(screen.getByRole("button", { name: /^refresh$/i }));
 
   await waitFor(() =>
     expect(services.listModelEndpointsService).toHaveBeenCalledTimes(2),
@@ -1215,7 +1294,7 @@ test("refresh invokes the selected catalog service", async () => {
 });
 
 test("keeps inference catalog readable while hiding package import without manage capability", async () => {
-  renderPage({
+  const services = renderPage({
     principalContext: {
       session: {
         addr: "127.0.0.1:19091",
@@ -1236,6 +1315,19 @@ test("keeps inference catalog readable while hiding package import without manag
   expect(
     screen.queryByRole("button", { name: /import package json/i }),
   ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("region", { name: "Managed inference catalog lifecycle" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Create catalog resource" }),
+  ).not.toBeInTheDocument();
+  expect(
+    services.listManagedInferenceCatalogResourcesService,
+  ).toHaveBeenCalledWith({
+    spaceId: "",
+    domainId: "",
+    resourceKind: "endpoint",
+  });
 });
 
 test("imports package JSON and shows summary", async () => {

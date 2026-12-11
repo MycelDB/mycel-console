@@ -139,9 +139,9 @@ export function roleCapabilities(role: string): string[] {
     case "space.admin":
       return ["space.read", "space.create", "space.update", "space.manage_access", "space.archive", "space.delete", "domain.read", "domain.create", "domain.update", "domain.delete"];
     case "semantic.admin":
-      return ["semantic.search", "semantic.manage", "space.read", "domain.read", "inference.profile.read", "inference.audit.read"];
+      return ["semantic.search", "semantic.manage", "embedding.set.read", "embedding.set.write", "embedding.set.delete", "derived.data.read", "derived.data.publish", "derived.data.subscribe", "space.read", "domain.read", "inference.profile.read", "inference.audit.read"];
     case "inference.admin":
-      return ["inference.catalog.read", "inference.catalog.manage", "inference.profile.read", "inference.profile.manage", "inference.credential.read", "inference.credential.manage", "inference.grant.manage", "inference.policy.manage", "inference.audit.read"];
+      return ["inference.catalog.read", "inference.catalog.manage", "inference.profile.read", "inference.profile.manage", "inference.credential.read", "inference.credential.manage", "inference.authorization.read", "inference.authorization.manage", "inference.budget.read", "inference.budget.manage", "inference.grant.manage", "inference.policy.manage", "inference.audit.read"];
     case "automation.admin":
       return ["automation.read", "automation.manage", "automation.run", "space.read", "domain.read", "inference.profile.read", "inference.audit.read"];
     case "backup.operator":
@@ -151,15 +151,15 @@ export function roleCapabilities(role: string): string[] {
     case "audit.reader":
       return ["audit.read"];
     case "space.editor":
-      return ["space.read", "domain.read", "graph.read", "graph.write", "query.run", "blob.read", "blob.write", "metadata.read", "metadata.write", "semantic.search"];
+      return ["space.read", "domain.read", "graph.read", "graph.write", "query.run", "blob.read", "blob.write", "metadata.read", "metadata.write", "semantic.search", "embedding.set.read", "embedding.set.write", "derived.data.read", "derived.data.publish", "derived.data.subscribe"];
     case "space.viewer":
-      return ["space.read", "domain.read", "graph.read", "query.run", "blob.read", "metadata.read", "semantic.search"];
+      return ["space.read", "domain.read", "graph.read", "query.run", "blob.read", "metadata.read", "semantic.search", "embedding.set.read", "derived.data.read", "derived.data.subscribe"];
     case "automation.worker":
       return ["automation.worker"];
     case "semantic.maintenance":
-      return ["semantic.manage", "graph.read", "query.run"];
+      return ["semantic.manage", "graph.read", "query.run", "embedding.set.read", "embedding.set.write", "embedding.set.delete", "derived.data.read", "derived.data.publish", "derived.data.subscribe"];
     case "import.worker":
-      return ["graph.read", "graph.write", "blob.read", "blob.write", "query.run"];
+      return ["graph.read", "graph.write", "blob.read", "blob.write", "query.run", "embedding.set.read", "embedding.set.write", "derived.data.read", "derived.data.publish"];
     default:
       return [];
   }

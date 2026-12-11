@@ -26,7 +26,8 @@ export type PrincipalCapabilityState =
 
 export type FeatureFallback = "hide" | "disabled" | "readonly";
 
-export type FeatureAvailability = "visible" | "disabled" | "readonly" | "hidden";
+export type FeatureAvailability =
+  "visible" | "disabled" | "readonly" | "hidden";
 
 export type CapabilityEvaluation = {
   available: boolean;
@@ -34,19 +35,30 @@ export type CapabilityEvaluation = {
   optionalMissing: CapabilityRequirement[];
 };
 
-export function completeCapabilities(capabilities: CapabilityGrantSummary[]): PrincipalCapabilityState {
+export function completeCapabilities(
+  capabilities: CapabilityGrantSummary[],
+): PrincipalCapabilityState {
   return { kind: "complete", capabilities };
 }
 
-export function unknownCapabilities(warnings: string[] = []): PrincipalCapabilityState {
+export function unknownCapabilities(
+  warnings: string[] = [],
+): PrincipalCapabilityState {
   return { kind: "unknown", warnings };
 }
 
-export function capability(capabilityName: string, scope?: CapabilityScope): CapabilityGrantSummary {
+export function capability(
+  capabilityName: string,
+  scope?: CapabilityScope,
+): CapabilityGrantSummary {
   return { capability: capabilityName, scope };
 }
 
-export function requirement(capabilityName: string, scope?: CapabilityRequirement["scope"], optional = false): CapabilityRequirement {
+export function requirement(
+  capabilityName: string,
+  scope?: CapabilityRequirement["scope"],
+  optional = false,
+): CapabilityRequirement {
   return { capability: capabilityName, scope, optional };
 }
 
@@ -67,15 +79,27 @@ export function evaluateRequirements(
   return { available: missing.length === 0, missing, optionalMissing };
 }
 
-export function hasCapability(state: PrincipalCapabilityState, req: CapabilityRequirement): boolean {
+export function hasCapability(
+  state: PrincipalCapabilityState,
+  req: CapabilityRequirement,
+): boolean {
   if (!req.capability.trim()) return true;
   if (state.kind !== "complete") return false;
   return state.capabilities.some((grant) => capabilityMatches(grant, req));
 }
 
-export function capabilityMatches(grant: CapabilityGrantSummary, req: CapabilityRequirement): boolean {
+export function capabilityMatches(
+  grant: CapabilityGrantSummary,
+  req: CapabilityRequirement,
+): boolean {
   if (grant.capability === "*") return true;
-  if (!capabilityNameSatisfies(canonicalCapabilityName(grant.capability), canonicalCapabilityName(req.capability))) return false;
+  if (
+    !capabilityNameSatisfies(
+      canonicalCapabilityName(grant.capability),
+      canonicalCapabilityName(req.capability),
+    )
+  )
+    return false;
   if (!req.scope) return true;
   if (!grant.scope) return false;
 
@@ -86,12 +110,17 @@ export function capabilityMatches(grant: CapabilityGrantSummary, req: Capability
   return scopeMatches(grant.scope, req.scope);
 }
 
-export function scopeMatches(grantScope: CapabilityScope, requiredScope: CapabilityScope): boolean {
+export function scopeMatches(
+  grantScope: CapabilityScope,
+  requiredScope: CapabilityScope,
+): boolean {
   if (grantScope.kind !== requiredScope.kind) return false;
-  return fieldMatches(grantScope.id, requiredScope.id)
-    && fieldMatches(grantScope.spaceId, requiredScope.spaceId)
-    && fieldMatches(grantScope.domainId, requiredScope.domainId)
-    && fieldMatches(grantScope.resourceId, requiredScope.resourceId);
+  return (
+    fieldMatches(grantScope.id, requiredScope.id) &&
+    fieldMatches(grantScope.spaceId, requiredScope.spaceId) &&
+    fieldMatches(grantScope.domainId, requiredScope.domainId) &&
+    fieldMatches(grantScope.resourceId, requiredScope.resourceId)
+  );
 }
 
 export function featureAvailability(
@@ -106,18 +135,68 @@ export function featureAvailability(
   return "hidden";
 }
 
-export function capabilityNameSatisfies(grantCapability: string, requiredCapability: string): boolean {
+export function capabilityNameSatisfies(
+  grantCapability: string,
+  requiredCapability: string,
+): boolean {
   if (grantCapability === requiredCapability) return true;
-  if (grantCapability === "cluster.manage" && requiredCapability === "cluster.read") return true;
-  if (grantCapability === "inference.admin" && requiredCapability.startsWith("inference.")) return true;
-  if (grantCapability === "inference.catalog.manage" && requiredCapability === "inference.catalog.read") return true;
-  if (grantCapability === "inference.profile.manage" && requiredCapability === "inference.profile.read") return true;
-  if (grantCapability === "inference.credential.manage" && requiredCapability === "inference.credential.read") return true;
-  if (grantCapability === "automation.manage" && requiredCapability === "automation.read") return true;
-  if (grantCapability === "identity.principal.update" && requiredCapability === "identity.principal.read") return true;
-  if (grantCapability === "semantic.manage" && requiredCapability === "semantic.search") return true;
-  if (grantCapability === "backup.manage" && requiredCapability === "backup.read") return true;
-  if (grantCapability === "usage.limit.manage" && requiredCapability === "usage.read") return true;
+  if (
+    grantCapability === "cluster.manage" &&
+    requiredCapability === "cluster.read"
+  )
+    return true;
+  if (
+    grantCapability === "inference.admin" &&
+    requiredCapability.startsWith("inference.")
+  )
+    return true;
+  if (
+    grantCapability === "inference.catalog.manage" &&
+    requiredCapability === "inference.catalog.read"
+  )
+    return true;
+  if (
+    grantCapability === "inference.profile.manage" &&
+    requiredCapability === "inference.profile.read"
+  )
+    return true;
+  if (
+    grantCapability === "inference.credential.manage" &&
+    requiredCapability === "inference.credential.read"
+  )
+    return true;
+  if (
+    grantCapability === "automation.manage" &&
+    requiredCapability === "automation.read"
+  )
+    return true;
+  if (
+    grantCapability === "identity.principal.update" &&
+    requiredCapability === "identity.principal.read"
+  )
+    return true;
+  if (
+    grantCapability === "semantic.manage" &&
+    requiredCapability === "semantic.search"
+  )
+    return true;
+  if (
+    grantCapability === "backup.manage" &&
+    requiredCapability === "backup.read"
+  )
+    return true;
+  if (
+    grantCapability === "usage.limit.manage" &&
+    requiredCapability === "usage.read"
+  )
+    return true;
+  if (grantCapability === "index.manage" && requiredCapability === "index.read")
+    return true;
+  if (
+    grantCapability === "retrieval.maintenance.manage" &&
+    requiredCapability === "retrieval.maintenance.read"
+  )
+    return true;
   return false;
 }
 
@@ -189,6 +268,24 @@ export function canonicalCapabilityName(capabilityName: string): string {
     case "CAPABILITY_QUERY_RUN":
     case "query.run":
       return "query.run";
+    case "CAPABILITY_EMBEDDING_SET_READ":
+    case "embedding.set.read":
+      return "embedding.set.read";
+    case "CAPABILITY_EMBEDDING_SET_WRITE":
+    case "embedding.set.write":
+      return "embedding.set.write";
+    case "CAPABILITY_EMBEDDING_SET_DELETE":
+    case "embedding.set.delete":
+      return "embedding.set.delete";
+    case "CAPABILITY_DERIVED_DATA_READ":
+    case "derived.data.read":
+      return "derived.data.read";
+    case "CAPABILITY_DERIVED_DATA_PUBLISH":
+    case "derived.data.publish":
+      return "derived.data.publish";
+    case "CAPABILITY_DERIVED_DATA_SUBSCRIBE":
+    case "derived.data.subscribe":
+      return "derived.data.subscribe";
     case "CAPABILITY_SEMANTIC_SEARCH":
     case "semantic.search":
       return "semantic.search";
@@ -222,6 +319,12 @@ export function canonicalCapabilityName(capabilityName: string): string {
     case "CAPABILITY_INFERENCE_CREDENTIAL_MANAGE":
     case "inference.credential.manage":
       return "inference.credential.manage";
+    case "CAPABILITY_INFERENCE_AUTHORIZATION_READ":
+    case "inference.authorization.read":
+      return "inference.authorization.read";
+    case "CAPABILITY_INFERENCE_AUTHORIZATION_MANAGE":
+    case "inference.authorization.manage":
+      return "inference.authorization.manage";
     case "CAPABILITY_INFERENCE_GRANT_MANAGE":
     case "inference.grant.manage":
       return "inference.grant.manage";
@@ -278,6 +381,9 @@ export function canonicalCapabilityName(capabilityName: string): string {
   }
 }
 
-function fieldMatches(grantValue: string | undefined, requiredValue: string | undefined): boolean {
+function fieldMatches(
+  grantValue: string | undefined,
+  requiredValue: string | undefined,
+): boolean {
   return requiredValue === undefined || grantValue === requiredValue;
 }

@@ -4,6 +4,7 @@ import { PageHeader } from "../../../components/layout/PageHeader";
 import {
   Button,
   Alert,
+  Input,
   ConfirmationDialog,
   ErrorGroup,
   errorMessage,
@@ -14,6 +15,8 @@ import {
 import { canUseCapability, type ConsolePrincipalContext } from "../../console";
 import {
   applyInferencePackage as defaultApplyInferencePackage,
+  createManagedInferenceCatalogResource as defaultCreateManagedInferenceCatalogResource,
+  createManagedInferenceCatalogVersion as defaultCreateManagedInferenceCatalogVersion,
   createInferenceCredential as defaultCreateInferenceCredential,
   createInferenceCredentialGrant as defaultCreateInferenceCredentialGrant,
   createInferencePolicy as defaultCreateInferencePolicy,
@@ -21,11 +24,20 @@ import {
   setInferenceCredentialStatus as defaultSetInferenceCredentialStatus,
   expireInferenceCredentialGrant as defaultExpireInferenceCredentialGrant,
   expireInferencePolicy as defaultExpireInferencePolicy,
+  getPhase3ControlPlane as defaultGetPhase3ControlPlane,
+  createPhase3Credential as defaultCreatePhase3Credential,
+  deletePhase3Credential as defaultDeletePhase3Credential,
+  rotatePhase3Credential as defaultRotatePhase3Credential,
+  setPhase3CredentialStatus as defaultSetPhase3CredentialStatus,
   listInferenceCredentialGrants as defaultListInferenceCredentialGrants,
   listInferenceCredentials as defaultListInferenceCredentials,
   listInferencePackages as defaultListInferencePackages,
   listInferencePolicies as defaultListInferencePolicies,
   listInferenceProfiles as defaultListInferenceProfiles,
+  listManagedInferenceAttempts as defaultListManagedInferenceAttempts,
+  listManagedInferenceCatalogResources as defaultListManagedInferenceCatalogResources,
+  listManagedInferenceCatalogVersions as defaultListManagedInferenceCatalogVersions,
+  manageInferenceCatalogVersion as defaultManageInferenceCatalogVersion,
   listDomains as defaultListDomains,
   listSpaces as defaultListSpaces,
   listModelEndpointCapabilities as defaultListModelEndpointCapabilities,
@@ -57,6 +69,17 @@ import type {
   ListInferencePoliciesResponse,
   ListInferenceProfilesInput,
   ListInferenceProfilesResponse,
+  ListManagedInferenceAttemptsInput,
+  ListManagedInferenceAttemptsResponse,
+  ManagedInferenceAttemptInfo,
+  CreatePhase3CredentialInput,
+  DeletePhase3CredentialInput,
+  DeletePhase3CredentialResponse,
+  Phase3ControlPlaneInput,
+  Phase3ControlPlaneResponse,
+  Phase3CredentialSummary,
+  RotatePhase3CredentialInput,
+  SetPhase3CredentialStatusInput,
   ListModelEndpointCapabilitiesInput,
   ListModelEndpointCapabilitiesResponse,
   ListModelEndpointsInput,
@@ -66,6 +89,16 @@ import type {
   ModelEndpointCapabilityInfo,
   ModelEndpointInfo,
 } from "../../../types/inference";
+import type {
+  CreateManagedInferenceCatalogResourceInput,
+  CreateManagedInferenceCatalogVersionInput,
+  ManageInferenceCatalogVersionInput,
+  ManagedInferenceCatalogMutationResponse,
+  ManagedInferenceCatalogResourceInfo,
+  ManagedInferenceCatalogScopeInput,
+  ManagedInferenceCatalogVersionInfo,
+  ManagedInferenceCatalogVersionsInput,
+} from "../../../types/inferenceCatalog";
 import type {
   ListDomainsInput,
   ListDomainsResponse,
@@ -83,6 +116,9 @@ import { InferenceModelTable } from "../components/InferenceModelTable";
 import { ModelEndpointTable } from "../components/ModelEndpointTable";
 import { CatalogDetailDrawer } from "../components/CatalogDetailDrawer";
 import { InferenceSetupSection } from "../components/InferenceSetupSection";
+import { InferenceAttemptTable } from "../components/InferenceAttemptTable";
+import { InferenceCatalogLifecycleController } from "../components/InferenceCatalogLifecycleController";
+import { ManagedInferenceControlPlane } from "../components/ManagedInferenceControlPlane";
 import { OpenAIWizard } from "../components/OpenAIWizard";
 import { SelectField } from "../components/InferenceFormControls";
 import type {
@@ -110,6 +146,7 @@ const accessTabs: Array<{
   { id: "grants", label: "Grants" },
   { id: "policies", label: "Policies" },
   { id: "profiles", label: "Profiles" },
+  { id: "attempts", label: "Attempts" },
 ];
 
 const catalogTabs: Array<{
@@ -137,12 +174,45 @@ export type InferencePageProps = {
   applyInferencePackageService?: (
     input: InferencePackageDocument,
   ) => Promise<ApplyInferencePackageResponse>;
+  listManagedInferenceCatalogResourcesService?: (
+    input: ManagedInferenceCatalogScopeInput,
+  ) => Promise<ManagedInferenceCatalogResourceInfo[]>;
+  createManagedInferenceCatalogResourceService?: (
+    input: CreateManagedInferenceCatalogResourceInput,
+  ) => Promise<ManagedInferenceCatalogMutationResponse>;
+  listManagedInferenceCatalogVersionsService?: (
+    input: ManagedInferenceCatalogVersionsInput,
+  ) => Promise<ManagedInferenceCatalogVersionInfo[]>;
+  createManagedInferenceCatalogVersionService?: (
+    input: CreateManagedInferenceCatalogVersionInput,
+  ) => Promise<ManagedInferenceCatalogVersionInfo>;
+  manageInferenceCatalogVersionService?: (
+    input: ManageInferenceCatalogVersionInput,
+  ) => Promise<ManagedInferenceCatalogMutationResponse>;
   listInferenceProfilesService?: (
     input?: ListInferenceProfilesInput,
   ) => Promise<ListInferenceProfilesResponse>;
   createInferenceProfileService?: (
     input: CreateInferenceProfileInput,
   ) => Promise<unknown>;
+  listManagedInferenceAttemptsService?: (
+    input?: ListManagedInferenceAttemptsInput,
+  ) => Promise<ListManagedInferenceAttemptsResponse>;
+  getPhase3ControlPlaneService?: (
+    input?: Phase3ControlPlaneInput,
+  ) => Promise<Phase3ControlPlaneResponse>;
+  createPhase3CredentialService?: (
+    input: CreatePhase3CredentialInput,
+  ) => Promise<Phase3CredentialSummary>;
+  rotatePhase3CredentialService?: (
+    input: RotatePhase3CredentialInput,
+  ) => Promise<Phase3CredentialSummary>;
+  setPhase3CredentialStatusService?: (
+    input: SetPhase3CredentialStatusInput,
+  ) => Promise<Phase3CredentialSummary>;
+  deletePhase3CredentialService?: (
+    input: DeletePhase3CredentialInput,
+  ) => Promise<DeletePhase3CredentialResponse>;
   listInferenceCredentialsService?: (
     input?: ListCredentialsInput,
   ) => Promise<ListCredentialsResponse>;
@@ -186,7 +256,18 @@ export function InferencePage({
   listModelsService = defaultListModels,
   listModelEndpointCapabilitiesService = defaultListModelEndpointCapabilities,
   applyInferencePackageService = defaultApplyInferencePackage,
+  listManagedInferenceCatalogResourcesService = defaultListManagedInferenceCatalogResources,
+  createManagedInferenceCatalogResourceService = defaultCreateManagedInferenceCatalogResource,
+  listManagedInferenceCatalogVersionsService = defaultListManagedInferenceCatalogVersions,
+  createManagedInferenceCatalogVersionService = defaultCreateManagedInferenceCatalogVersion,
+  manageInferenceCatalogVersionService = defaultManageInferenceCatalogVersion,
   listInferenceProfilesService = defaultListInferenceProfiles,
+  listManagedInferenceAttemptsService = defaultListManagedInferenceAttempts,
+  getPhase3ControlPlaneService = defaultGetPhase3ControlPlane,
+  createPhase3CredentialService = defaultCreatePhase3Credential,
+  rotatePhase3CredentialService = defaultRotatePhase3Credential,
+  setPhase3CredentialStatusService = defaultSetPhase3CredentialStatus,
+  deletePhase3CredentialService = defaultDeletePhase3Credential,
   createInferenceProfileService = defaultCreateInferenceProfile,
   listInferenceCredentialsService = defaultListInferenceCredentials,
   createInferenceCredentialService = defaultCreateInferenceCredential,
@@ -228,6 +309,10 @@ export function InferencePage({
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
   const catalogRequestId = useRef(0);
   const [includeDisabledCatalog, setIncludeDisabledCatalog] = useState(false);
+  const [managedCatalogScope, setManagedCatalogScope] = useState({
+    spaceId: "",
+    domainId: "",
+  });
   const [operationFilter, setOperationFilter] = useState("");
   const modelCounts = useMemo(
     () => countModelsByKind(models, includeDisabledCatalog),
@@ -295,6 +380,7 @@ export function InferencePage({
   const [credentials, setCredentials] = useState<InferenceCredentialInfo[]>([]);
   const [grants, setGrants] = useState<CredentialGrantInfo[]>([]);
   const [policies, setPolicies] = useState<InferencePolicyInfo[]>([]);
+  const [attempts, setAttempts] = useState<ManagedInferenceAttemptInfo[]>([]);
   const [setupLoading, setSetupLoading] = useState(false);
   const [setupError, setSetupError] = useState("");
   const [setupMessage, setSetupMessage] = useState("");
@@ -369,22 +455,51 @@ export function InferencePage({
     operation: "chat",
     purpose: "automation",
   });
+  const canViewManagedCatalog = canUseCapability(
+    principalContext,
+    "inference.catalog.read",
+  );
   const canImportPackages = canUseCapability(
     principalContext,
     "inference.catalog.manage",
   );
+  const canManageCatalog =
+    canImportPackages || canUseCapability(principalContext, "inference.admin");
   const canManageProfiles =
     canUseCapability(principalContext, "inference.profile.manage") ||
     canUseCapability(principalContext, "inference.admin");
   const canManageCredentials =
     canUseCapability(principalContext, "inference.credential.manage") ||
     canUseCapability(principalContext, "inference.admin");
+  const canManageBudgets =
+    canUseCapability(principalContext, "inference.budget.manage") ||
+    canUseCapability(principalContext, "inference.admin");
+  const canManageAuthorization =
+    canUseCapability(principalContext, "inference.authorization.manage") ||
+    canUseCapability(principalContext, "inference.admin");
+  const canManageEmbeddingTypes = canUseCapability(
+    principalContext,
+    "embedding.type.manage",
+  );
+  const canManageAnalyzers = canUseCapability(principalContext, "analyzer.manage");
+  const canManageEmbeddingDefinitions = canUseCapability(
+    principalContext,
+    "embedding.definition.manage",
+  );
   const canManageGrants =
     canUseCapability(principalContext, "inference.grant.manage") ||
     canUseCapability(principalContext, "inference.admin");
   const canManagePolicies =
     canUseCapability(principalContext, "inference.policy.manage") ||
     canUseCapability(principalContext, "inference.admin");
+  const canViewManagedControlPlane = [
+    "inference.profile.read",
+    "inference.credential.read",
+    "inference.budget.read",
+    "inference.authorization.read",
+    "analyzer.read",
+    "embedding.type.read",
+  ].every((capability) => canUseCapability(principalContext, capability));
 
   useEffect(() => {
     if (!availableTabs.some((tab) => tab.id === activeTab)) {
@@ -503,7 +618,7 @@ export function InferencePage({
 
   const loadSetupTab = useCallback(async () => {
     setSetupError("");
-    if (!["profiles", "credentials", "grants", "policies"].includes(activeTab))
+    if (!["profiles", "credentials", "grants", "policies", "attempts"].includes(activeTab))
       return;
     setSetupLoading(true);
     try {
@@ -587,6 +702,17 @@ export function InferencePage({
         setEndpoints(endpointsResponse.modelEndpoints);
         setCapabilities(capabilitiesResponse.modelEndpointCapabilities);
         setCredentials(credentialsResponse.credentials);
+      } else if (activeTab === "attempts") {
+        const [spacesResponse, attemptsResponse] = await Promise.all([
+          listSpacesService({ pageSize: 100 }),
+          listManagedInferenceAttemptsService({
+            spaceId: spaceFilter,
+            domainId: domainFilter,
+            pageSize: 100,
+          }),
+        ]);
+        setProfileSpaces(spacesResponse.spaces);
+        setAttempts(attemptsResponse.attempts);
       } else if (activeTab === "policies") {
         const [spacesResponse, policiesResponse] = await Promise.all([
           listSpacesService({ pageSize: 100 }),
@@ -625,6 +751,7 @@ export function InferencePage({
     listInferenceCredentialsService,
     listInferencePoliciesService,
     listInferenceProfilesService,
+    listManagedInferenceAttemptsService,
     listModelEndpointCapabilitiesService,
     listModelEndpointsService,
     listModelsService,
@@ -663,7 +790,7 @@ export function InferencePage({
   }, [activeTab, credentialForm.modelEndpointId, endpoints]);
 
   useEffect(() => {
-    if (activeTab !== "profiles" || !spaceFilter) {
+    if ((activeTab !== "profiles" && activeTab !== "attempts") || !spaceFilter) {
       setProfileFilterDomains([]);
       return;
     }
@@ -1162,6 +1289,66 @@ export function InferencePage({
         }
       />
 
+      {section === "access" && canViewManagedControlPlane && (
+        <ManagedInferenceControlPlane
+          canManageCredentials={canManageCredentials}
+          canManageProfiles={canManageProfiles}
+          canManageBudgets={canManageBudgets}
+          canManageAuthorization={canManageAuthorization}
+          canManageEmbeddingTypes={canManageEmbeddingTypes}
+          canManageAnalyzers={canManageAnalyzers}
+          canManageEmbeddingDefinitions={canManageEmbeddingDefinitions}
+          getControlPlaneService={getPhase3ControlPlaneService}
+          createCredentialService={createPhase3CredentialService}
+          rotateCredentialService={rotatePhase3CredentialService}
+          setCredentialStatusService={setPhase3CredentialStatusService}
+          deleteCredentialService={deletePhase3CredentialService}
+        />
+      )}
+
+      {section === "models" && canViewManagedCatalog && (
+        <section
+          aria-label="Replacement inference catalog scope"
+          className={`space-y-4 rounded-xl border ${themeClasses.border.default} ${themeClasses.surface.panel} p-4`}
+        >
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="space-y-1 text-sm">
+              <span>Replacement catalog space scope</span>
+              <Input
+                value={managedCatalogScope.spaceId}
+                onChange={(event) =>
+                  setManagedCatalogScope((current) => ({
+                    ...current,
+                    spaceId: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <label className="space-y-1 text-sm">
+              <span>Replacement catalog domain scope</span>
+              <Input
+                value={managedCatalogScope.domainId}
+                onChange={(event) =>
+                  setManagedCatalogScope((current) => ({
+                    ...current,
+                    domainId: event.target.value,
+                  }))
+                }
+              />
+            </label>
+          </div>
+          <InferenceCatalogLifecycleController
+            scope={managedCatalogScope}
+            canManage={canManageCatalog}
+            listResourcesService={listManagedInferenceCatalogResourcesService}
+            createResourceService={createManagedInferenceCatalogResourceService}
+            listVersionsService={listManagedInferenceCatalogVersionsService}
+            createVersionService={createManagedInferenceCatalogVersionService}
+            manageVersionService={manageInferenceCatalogVersionService}
+          />
+        </section>
+      )}
+
       <Tabs
         ariaLabel={tabListLabel}
         tabs={availableTabs}
@@ -1188,7 +1375,7 @@ export function InferencePage({
         <div
           className={`flex flex-wrap items-end gap-4 rounded-xl border ${themeClasses.border.default} ${themeClasses.surface.panel} p-4`}
         >
-          {activeTab === "profiles" && (
+          {(activeTab === "profiles" || activeTab === "attempts") && (
             <>
               <div className="min-w-60">
                 <SelectField
@@ -1384,6 +1571,24 @@ export function InferencePage({
               </div>
             )}
           </>
+        )
+      ) : activeTab === "attempts" ? (
+        setupLoading ? (
+          <div className={`rounded-xl border ${themeClasses.border.default} ${themeClasses.surface.panel} p-8 text-center`}>
+            <Text intent="muted">Loading authoritative inference attempts…</Text>
+          </div>
+        ) : setupError ? (
+          <Alert>{setupError}</Alert>
+        ) : (
+          <InferenceAttemptTable
+            attempts={attempts}
+            onViewDetails={(item) =>
+              setDetail({
+                title: item.inferenceAttemptId || "Inference attempt",
+                data: item,
+              })
+            }
+          />
         )
       ) : ["profiles", "credentials", "grants", "policies"].includes(
           activeTab,

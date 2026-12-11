@@ -20,6 +20,36 @@ export type AppError = {
   severity: AppErrorSeverity;
   message: string;
   detail?: string;
+  reason?: string;
+  domain?: string;
+  retryDisposition?: string;
+  metadata?: Record<string, string>;
+  resourceType?: string;
+  resourceId?: string;
+  revision?: string;
+  retrieval?: {
+    requestedCoverage: string;
+    requestedAccuracy: string;
+    indexId: string;
+    indexVersionId: string;
+    requestedRevision?: string;
+    searchableRevision?: string;
+    durableRevision?: string;
+    attemptedFallback: string;
+  };
+  limit?: {
+    limitName: string;
+    requested: string;
+    effectiveLimit: string;
+    unit: string;
+  };
+  inference?: {
+    inferenceProfileVersionId: string;
+    inferenceAttemptId: string;
+    endpointVersionId: string;
+    modelVersionId: string;
+    providerEffectMayHaveStarted: boolean;
+  };
 };
 
 export type LoginInput = {
@@ -28,10 +58,18 @@ export type LoginInput = {
   password: string;
 };
 
+export type ServerCompatibility = {
+  daemonBuildVersion: string;
+  apiContractId: string;
+  featureContractVersions: Record<string, string>;
+  enabledServices: string[];
+};
+
 export type PrincipalSession = {
   addr: string;
   principalId: string;
   username: string;
+  compatibility?: ServerCompatibility;
 };
 
 export type ConnectionDiagnosticCheck = {

@@ -398,3 +398,166 @@ export type ListUsageEventsInput = { spaceId: string; scope?: ProcessingScopeInp
 export type ListUsageEventsResponse = { usageEvents: InferenceUsageEventInfo[]; nextPageToken: string };
 export type SummarizeUsageInput = { spaceId: string; scope?: ProcessingScopeInput; since?: TimestampInput; until?: TimestampInput; groupBy?: string[] };
 export type SummarizeUsageResponse = { summaries: InferenceUsageSummaryInfo[] };
+
+export type ManagedInferenceAttemptState =
+  | "admitted"
+  | "budget_reserved"
+  | "provider_started"
+  | "succeeded"
+  | "failed"
+  | "cancelled"
+  | "ambiguous"
+  | "denied";
+
+export type ManagedInferenceAttemptInfo = Readonly<{
+  inferenceAttemptId: string;
+  requestId: string;
+  duplicateOfAttemptId: string;
+  spaceId: string;
+  domainId: string;
+  workloadPrincipalId: string;
+  operation: string;
+  usageMode: string;
+  state: ManagedInferenceAttemptState;
+  inferenceProfileVersionId: string;
+  endpointVersionId: string;
+  modelVersionId: string;
+  capabilityVersionId: string;
+  inferenceCredentialId: string;
+  credentialGrantId: string;
+  authorizationPolicyId: string;
+  budgetPolicyVersionId: string;
+  budgetReservationId: string;
+  priceDefinitionVersionId: string;
+  reservedCostMicros: number;
+  sequence: number;
+  providerStartFenced: boolean;
+  usageKnown: boolean;
+  outcomeKnown: boolean;
+  providerDurationKnown: boolean;
+  inputTokens: number;
+  outputTokens: number;
+  providerMillis: number;
+  chargedCostMicros: number;
+  providerRequestId: string;
+  errorReason: string;
+  sanitizedEvidence: Record<string, string>;
+  admittedTime: string;
+  providerStartTime: string;
+  completedTime: string;
+  updateTime: string;
+}>;
+
+export type ListManagedInferenceAttemptsInput = Readonly<{
+  spaceId?: string;
+  domainId?: string;
+  states?: ManagedInferenceAttemptState[];
+  inferenceProfileVersionId?: string;
+  pageSize?: number;
+  pageToken?: string;
+}>;
+
+export type ListManagedInferenceAttemptsResponse = Readonly<{
+  attempts: ManagedInferenceAttemptInfo[];
+  nextPageToken: string;
+}>;
+
+export type Phase3ResourceSummary = Readonly<{
+  resourceId: string;
+  key: string;
+  displayName: string;
+  activeVersionId: string;
+  state: string;
+  spaceId: string;
+  domainId: string;
+}>;
+
+export type Phase3CredentialSummary = Readonly<{
+  inferenceCredentialId: string;
+  key: string;
+  displayName: string;
+  endpointId: string;
+  authType: "api_key" | "bearer" | "basic" | "none";
+  status: "active" | "disabled" | "revoked";
+  currentSecretVersion: string;
+  secretSuffix: string;
+  spaceId: string;
+  domainId: string;
+  createTime: string;
+  updateTime: string;
+  rotateTime: string;
+  revokeTime: string;
+}>;
+
+export type Phase3AuthorizationSummary = Readonly<{
+  resourceId: string;
+  credentialId: string;
+  state: string;
+  priority: number;
+}>;
+
+export type Phase3ControlPlaneInput = Readonly<{
+  spaceId?: string;
+  domainId?: string;
+  includeInactive?: boolean;
+}>;
+
+export type Phase3ControlPlaneResponse = Readonly<{
+  profiles: Phase3ResourceSummary[];
+  credentials: Phase3CredentialSummary[];
+  budgets: Phase3ResourceSummary[];
+  analyzers: Phase3ResourceSummary[];
+  grants: Phase3AuthorizationSummary[];
+  policies: Phase3AuthorizationSummary[];
+  unresolvedEmbeddingClaims: number;
+}>;
+
+export type CreatePhase3CredentialInput = Readonly<{
+  spaceId: string;
+  domainId?: string;
+  inferenceCredentialId: string;
+  key: string;
+  displayName?: string;
+  endpointId: string;
+  authType?: "api_key" | "bearer" | "basic" | "none";
+  secretValue: number[];
+  idempotencyKey: string;
+}>;
+
+export type RotatePhase3CredentialInput = Readonly<{
+  spaceId: string;
+  domainId?: string;
+  inferenceCredentialId: string;
+  secretValue: number[];
+  idempotencyKey: string;
+}>;
+
+export type SetPhase3CredentialStatusInput = Readonly<{
+  spaceId: string;
+  domainId?: string;
+  inferenceCredentialId: string;
+  status: "active" | "disabled" | "revoked";
+  reason?: string;
+  idempotencyKey: string;
+}>;
+
+export type DeletePhase3CredentialInput = Readonly<{
+  spaceId: string;
+  domainId?: string;
+  inferenceCredentialId: string;
+  idempotencyKey: string;
+}>;
+
+export type DeletePhase3CredentialResponse = Readonly<{
+  inferenceCredentialId: string;
+  deleteTime: string;
+}>;
+
+export const isManagedInferenceAttemptTerminal = (
+  attempt: ManagedInferenceAttemptInfo,
+): boolean =>
+  attempt.state === "succeeded" ||
+  attempt.state === "failed" ||
+  attempt.state === "cancelled" ||
+  attempt.state === "ambiguous" ||
+  attempt.state === "denied";

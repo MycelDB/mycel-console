@@ -14,7 +14,8 @@ export type InferenceTab =
   | "profiles"
   | "credentials"
   | "grants"
-  | "policies";
+  | "policies"
+  | "attempts";
 
 export type InferenceSection = "models" | "access";
 

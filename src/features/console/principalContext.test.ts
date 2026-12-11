@@ -30,6 +30,8 @@ test("derives role bundle capabilities for capability API gaps", () => {
     "inference.catalog.manage",
     "automation.manage",
     "semantic.manage",
+    "embedding.set.read",
+    "derived.data.publish",
   ]));
 });
 

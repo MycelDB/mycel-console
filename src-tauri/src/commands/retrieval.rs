@@ -1,0 +1,626 @@
+use mycel_sdk::proto::{
+    client::v1::{ExplainRetrievalRequest, RetrievalPlanOperator, RetrievalResult},
+    common::v1::{
+        AccuracyPolicy, FreshnessPolicy, IndexCoveragePolicy, PartialResultPolicy, ResourceScope,
+        RetrievalFallback, RetrievalPathEvidence,
+    },
+};
+use mycel_sdk::{
+    exact_read_context, latest_read_context, natural_language_request, typed_vector_request,
+    CoverageBudgetOptions, DomainRevision, RetrievalPager, RetrievalPolicyOptions,
+    VectorPopulationOptions, VectorRetrievalOptions,
+};
+use tauri::State;
+
+use crate::state::AppState;
+
+use super::command_error::{sdk_error, validation_error, ConsoleCommandError};
+
+const MAXIMUM_LOCAL_RETRIEVAL_SESSIONS: usize = 4096;
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalBudgetInput {
+    pub maximum_pending_revision_span: Option<String>,
+    pub maximum_pending_exact_vectors: Option<String>,
+    pub maximum_full_fallback_population: Option<String>,
+    pub maximum_authoritative_vector_bytes: Option<String>,
+    pub maximum_working_memory_bytes: Option<String>,
+    pub maximum_wait_milliseconds: Option<u64>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecuteExactRetrievalInput {
+    pub space_id: String,
+    pub domain_id: String,
+    pub query_mode: String,
+    pub query_text: Option<String>,
+    pub vector_components: Option<Vec<f32>>,
+    pub embedding_type_id: Option<String>,
+    pub embedding_definition_version_id: String,
+    pub inference_profile_version_id: Option<String>,
+    pub index_id: Option<String>,
+    pub index_version_id: Option<String>,
+    pub limit: u32,
+    pub minimum_score: Option<f64>,
+    pub page_size: u32,
+    pub freshness: String,
+    pub coverage: String,
+    pub accuracy: String,
+    pub partial_results: String,
+    pub budget: Option<RetrievalBudgetInput>,
+    pub exact_revision: Option<String>,
+    pub retrieval_request_id: String,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContinueExactRetrievalInput {
+    pub retrieval_session_id: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalResultInfo {
+    pub entity_kind: String,
+    pub entity_id: String,
+    pub score: f64,
+    pub rank: u32,
+    pub freshness: String,
+    pub embedding_id: String,
+    pub embedding_set_id: String,
+    pub embedding_definition_version_id: String,
+    pub index_id: String,
+    pub index_version_id: String,
+    pub index_generation_id: String,
+    pub metric: String,
+    pub raw_metric_value: f64,
+    pub raw_metric_orientation: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalPathEvidenceInfo {
+    pub path_id: String,
+    pub kind: String,
+    pub index_id: String,
+    pub index_version_id: String,
+    pub index_generation_id: String,
+    pub base_revision: Option<String>,
+    pub searchable_revision: Option<String>,
+    pub durable_revision: Option<String>,
+    pub statistics_revision: Option<String>,
+    pub fallback: String,
+    pub missing_derived_data: String,
+    pub outstanding_work: String,
+    pub partial: bool,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalPageInfo {
+    pub results: Vec<RetrievalResultInfo>,
+    pub requested_revision: Option<String>,
+    pub served_revision: Option<String>,
+    pub visible_revision: Option<String>,
+    pub requested_coverage: String,
+    pub achieved_coverage: String,
+    pub requested_accuracy: String,
+    pub achieved_accuracy: String,
+    pub fallback: String,
+    pub paths: Vec<RetrievalPathEvidenceInfo>,
+    pub partial: bool,
+    pub truncated: bool,
+    pub candidates_examined: String,
+    pub vectors_scored: String,
+    pub authoritative_vector_bytes_read: String,
+    pub pending_revisions_processed: String,
+    pub retained_memory_bytes: String,
+    pub elapsed_milliseconds: String,
+    pub has_more: bool,
+    pub retrieval_session_id: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplainRetrievalOperatorInfo {
+    pub operator_id: String,
+    pub kind: String,
+    pub estimated_items: String,
+    pub estimated_bytes: String,
+    pub properties: std::collections::HashMap<String, String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplainRetrievalInfo {
+    pub operators: Vec<ExplainRetrievalOperatorInfo>,
+    pub preconditions: Vec<ExplainRetrievalPreconditionInfo>,
+    pub requested_coverage: String,
+    pub requested_accuracy: String,
+    pub planned_fallback: String,
+    pub resolved_index_id: String,
+    pub resolved_index_version_id: String,
+    pub resolved_embedding_definition_version_id: String,
+    pub resolved_inference_profile_version_id: String,
+    pub provider_invocation_required_at_execution: bool,
+    pub executable_in_selected_transaction: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplainRetrievalPreconditionInfo {
+    pub code: String,
+    pub description: String,
+    pub satisfied: bool,
+}
+
+#[tauri::command]
+pub async fn client_execute_exact_retrieval(
+    state: State<'_, AppState>,
+    input: ExecuteExactRetrievalInput,
+) -> Result<RetrievalPageInfo, ConsoleCommandError> {
+    let request = build_request(input)?;
+    let mut pager = RetrievalPager::new(request).map_err(sdk_error)?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let session_id = mycel_sdk::new_operation_id();
+    {
+        let mut pages = state.retrieval_pages.write().await;
+        if pages.len() >= MAXIMUM_LOCAL_RETRIEVAL_SESSIONS {
+            return Err(validation_error(
+                "Local retrieval session capacity is exhausted",
+            ));
+        }
+        pages.insert(session_id.clone(), None);
+    }
+    let response = match pager.next(&mut session._data_client).await {
+        Ok(response) => response,
+        Err(err) => {
+            state.retrieval_pages.write().await.remove(&session_id);
+            return Err(sdk_error(err));
+        }
+    };
+    let retained_session_id = if pager.done() {
+        state.retrieval_pages.write().await.remove(&session_id);
+        None
+    } else {
+        state
+            .retrieval_pages
+            .write()
+            .await
+            .insert(session_id.clone(), Some(pager));
+        Some(session_id)
+    };
+    Ok(page_info(response, retained_session_id))
+}
+
+#[tauri::command]
+pub async fn client_continue_exact_retrieval(
+    state: State<'_, AppState>,
+    input: ContinueExactRetrievalInput,
+) -> Result<RetrievalPageInfo, ConsoleCommandError> {
+    let session_id = required(&input.retrieval_session_id, "retrieval session id")?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let mut pager = {
+        let mut pages = state.retrieval_pages.write().await;
+        pages
+            .get_mut(&session_id)
+            .and_then(Option::take)
+            .ok_or_else(|| validation_error("Retrieval continuation is unavailable or expired"))?
+    };
+    match pager.next(&mut session._data_client).await {
+        Ok(response) => {
+            let next_session_id = if pager.done() {
+                state.retrieval_pages.write().await.remove(&session_id);
+                None
+            } else {
+                state
+                    .retrieval_pages
+                    .write()
+                    .await
+                    .insert(session_id.clone(), Some(pager));
+                Some(session_id)
+            };
+            Ok(page_info(response, next_session_id))
+        }
+        Err(err) => {
+            state
+                .retrieval_pages
+                .write()
+                .await
+                .insert(session_id, Some(pager));
+            Err(sdk_error(err))
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn client_cancel_exact_retrieval(
+    state: State<'_, AppState>,
+    input: ContinueExactRetrievalInput,
+) -> Result<(), ConsoleCommandError> {
+    let session_id = required(&input.retrieval_session_id, "retrieval session id")?;
+    state.retrieval_pages.write().await.remove(&session_id);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn client_explain_exact_retrieval(
+    state: State<'_, AppState>,
+    input: ExecuteExactRetrievalInput,
+) -> Result<ExplainRetrievalInfo, ConsoleCommandError> {
+    let request = build_request(input)?;
+    let explain = ExplainRetrievalRequest {
+        scope: request.scope,
+        read_context: request.read_context,
+        retrieval: request.retrieval,
+    };
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let response = session
+        ._data_client
+        .explain_retrieval(explain)
+        .await
+        .map_err(sdk_error)?;
+    let requested_policy = response.requested_policy.unwrap_or_default();
+    Ok(ExplainRetrievalInfo {
+        operators: response.operators.into_iter().map(operator_info).collect(),
+        preconditions: response
+            .preconditions
+            .into_iter()
+            .map(|value| ExplainRetrievalPreconditionInfo {
+                code: value.code,
+                description: value.description,
+                satisfied: value.satisfied,
+            })
+            .collect(),
+        requested_coverage: enum_name::<IndexCoveragePolicy>(requested_policy.coverage),
+        requested_accuracy: enum_name::<AccuracyPolicy>(requested_policy.accuracy),
+        planned_fallback: enum_name::<RetrievalFallback>(response.planned_fallback),
+        resolved_index_id: response.resolved_index_id,
+        resolved_index_version_id: response.resolved_index_version_id,
+        resolved_embedding_definition_version_id: response.resolved_embedding_definition_version_id,
+        resolved_inference_profile_version_id: response.resolved_inference_profile_version_id,
+        provider_invocation_required_at_execution: response
+            .provider_invocation_required_at_execution,
+        executable_in_selected_transaction: response.executable_in_selected_transaction,
+    })
+}
+
+fn build_request(
+    input: ExecuteExactRetrievalInput,
+) -> Result<mycel_sdk::proto::client::v1::ExecuteRetrievalRequest, ConsoleCommandError> {
+    let space_id = required(&input.space_id, "space id")?;
+    let domain_id = required(&input.domain_id, "domain id")?;
+    let definition_id = input.embedding_definition_version_id.trim().to_owned();
+    let read_context = match input.exact_revision.as_deref().map(str::trim) {
+        Some(value) if !value.is_empty() => {
+            let revision = DomainRevision::new(domain_id.clone(), value).map_err(sdk_error)?;
+            Some(exact_read_context(&revision).map_err(sdk_error)?)
+        }
+        _ => Some(latest_read_context()),
+    };
+    let options = VectorRetrievalOptions {
+        scope: ResourceScope {
+            space_id,
+            domain_id,
+        },
+        read_context,
+        population: VectorPopulationOptions {
+            index_id: input.index_id.unwrap_or_default(),
+            index_version_id: input.index_version_id.unwrap_or_default(),
+            embedding_definition_version_ids: if definition_id.is_empty() {
+                Vec::new()
+            } else {
+                vec![definition_id.clone()]
+            },
+            eligible_entities: Vec::new(),
+        },
+        limit: input.limit,
+        minimum_score: input.minimum_score,
+        policy: RetrievalPolicyOptions {
+            freshness: parse_freshness(&input.freshness)?,
+            coverage: parse_coverage(&input.coverage)?,
+            accuracy: parse_accuracy(&input.accuracy)?,
+            partial_results: parse_partial(&input.partial_results)?,
+            budget: input.budget.map(parse_budget).transpose()?,
+        },
+        retrieval_request_id: required(&input.retrieval_request_id, "retrieval request id")?,
+        page_size: input.page_size,
+    };
+    match input.query_mode.as_str() {
+        "typedVector" => {
+            let components = input
+                .vector_components
+                .ok_or_else(|| validation_error("Typed vector components are required"))?;
+            let raw = mycel_sdk::encode_float32_le(&components).map_err(sdk_error)?;
+            typed_vector_request(
+                options,
+                required(
+                    input.embedding_type_id.as_deref().unwrap_or_default(),
+                    "embedding type id",
+                )?,
+                raw,
+            )
+            .map_err(sdk_error)
+        }
+        "naturalLanguage" => natural_language_request(
+            options,
+            required(
+                input.query_text.as_deref().unwrap_or_default(),
+                "query text",
+            )?,
+            required(&definition_id, "embedding definition version id")?,
+            required(
+                input
+                    .inference_profile_version_id
+                    .as_deref()
+                    .unwrap_or_default(),
+                "inference profile version id",
+            )?,
+        )
+        .map_err(sdk_error),
+        _ => Err(validation_error("Query mode is invalid")),
+    }
+}
+
+fn parse_budget(input: RetrievalBudgetInput) -> Result<CoverageBudgetOptions, ConsoleCommandError> {
+    Ok(CoverageBudgetOptions {
+        maximum_pending_revision_span: parse_optional_u64(input.maximum_pending_revision_span)?,
+        maximum_pending_exact_vectors: parse_optional_u64(input.maximum_pending_exact_vectors)?,
+        maximum_full_fallback_population: parse_optional_u64(
+            input.maximum_full_fallback_population,
+        )?,
+        maximum_authoritative_vector_bytes: parse_optional_u64(
+            input.maximum_authoritative_vector_bytes,
+        )?,
+        maximum_working_memory_bytes: parse_optional_u64(input.maximum_working_memory_bytes)?,
+        maximum_wait: input
+            .maximum_wait_milliseconds
+            .map(std::time::Duration::from_millis),
+    })
+}
+
+fn parse_optional_u64(value: Option<String>) -> Result<Option<u64>, ConsoleCommandError> {
+    value
+        .map(|value| {
+            value
+                .trim()
+                .parse::<u64>()
+                .map_err(|_| validation_error("Retrieval budget must be an unsigned decimal"))
+        })
+        .transpose()
+}
+
+fn parse_freshness(value: &str) -> Result<FreshnessPolicy, ConsoleCommandError> {
+    match value {
+        "currentOnly" => Ok(FreshnessPolicy::CurrentOnly),
+        "allowStale" => Ok(FreshnessPolicy::AllowStale),
+        _ => Err(validation_error("Freshness policy is invalid")),
+    }
+}
+
+fn parse_coverage(value: &str) -> Result<IndexCoveragePolicy, ConsoleCommandError> {
+    match value {
+        "indexOnly" => Ok(IndexCoveragePolicy::IndexOnly),
+        "snapshotComplete" => Ok(IndexCoveragePolicy::SnapshotComplete),
+        "waitForIndex" => Ok(IndexCoveragePolicy::WaitForIndex),
+        _ => Err(validation_error("Coverage policy is invalid")),
+    }
+}
+
+fn parse_accuracy(value: &str) -> Result<AccuracyPolicy, ConsoleCommandError> {
+    match value {
+        "exact" => Ok(AccuracyPolicy::Exact),
+        "approximate" => Ok(AccuracyPolicy::Approximate),
+        "auto" => Ok(AccuracyPolicy::Auto),
+        _ => Err(validation_error("Accuracy policy is invalid")),
+    }
+}
+
+fn parse_partial(value: &str) -> Result<PartialResultPolicy, ConsoleCommandError> {
+    match value {
+        "disallow" => Ok(PartialResultPolicy::Disallow),
+        "allow" => Ok(PartialResultPolicy::Allow),
+        _ => Err(validation_error("Partial-result policy is invalid")),
+    }
+}
+
+fn page_info(
+    response: mycel_sdk::proto::client::v1::ExecuteRetrievalResponse,
+    retrieval_session_id: Option<String>,
+) -> RetrievalPageInfo {
+    let evidence = response.read_evidence.unwrap_or_default();
+    let paths: Vec<_> = evidence.access_paths.into_iter().map(path_info).collect();
+    let fallback = paths
+        .iter()
+        .find(|path| path.fallback != "None" && path.fallback != "Unspecified")
+        .map(|path| path.fallback.clone())
+        .unwrap_or_else(|| "None".into());
+    let statistics = response.execution_statistics.unwrap_or_default();
+    let requested_policy = evidence.requested_policy.unwrap_or_default();
+    let achieved_policy = evidence.achieved_policy.unwrap_or_default();
+    RetrievalPageInfo {
+        results: response.results.into_iter().map(result_info).collect(),
+        requested_revision: revision_string(evidence.requested_revision),
+        served_revision: revision_string(evidence.served_revision),
+        visible_revision: revision_string(evidence.visible_revision),
+        requested_coverage: enum_name::<IndexCoveragePolicy>(requested_policy.coverage),
+        achieved_coverage: enum_name::<IndexCoveragePolicy>(achieved_policy.coverage),
+        requested_accuracy: enum_name::<AccuracyPolicy>(requested_policy.accuracy),
+        achieved_accuracy: enum_name::<AccuracyPolicy>(achieved_policy.accuracy),
+        fallback,
+        paths,
+        partial: evidence.partial,
+        truncated: evidence.truncated,
+        candidates_examined: statistics.candidates_examined.to_string(),
+        vectors_scored: statistics.vectors_scored.to_string(),
+        authoritative_vector_bytes_read: statistics.authoritative_vector_bytes_read.to_string(),
+        pending_revisions_processed: statistics.pending_revisions_processed.to_string(),
+        retained_memory_bytes: statistics.retained_memory_bytes.to_string(),
+        elapsed_milliseconds: duration_millis(statistics.elapsed),
+        has_more: retrieval_session_id.is_some(),
+        retrieval_session_id,
+    }
+}
+
+fn result_info(value: RetrievalResult) -> RetrievalResultInfo {
+    let entity = value.entity.unwrap_or_default();
+    let vector = value.vector_evidence.unwrap_or_default();
+    RetrievalResultInfo {
+        entity_kind: enum_name::<mycel_sdk::proto::common::v1::EntityKind>(entity.entity_kind),
+        entity_id: entity.entity_id,
+        score: value.score,
+        rank: value.rank,
+        freshness: enum_name::<mycel_sdk::proto::common::v1::Freshness>(value.freshness),
+        embedding_id: vector.embedding_id,
+        embedding_set_id: vector.embedding_set_id,
+        embedding_definition_version_id: vector.embedding_definition_version_id,
+        index_id: vector.index_id,
+        index_version_id: vector.index_version_id,
+        index_generation_id: vector.index_generation_id,
+        metric: enum_name::<mycel_sdk::proto::common::v1::VectorMetric>(vector.metric),
+        raw_metric_value: vector.raw_metric_value,
+        raw_metric_orientation: enum_name::<mycel_sdk::proto::common::v1::MetricOrientation>(
+            vector.raw_metric_orientation,
+        ),
+    }
+}
+
+fn path_info(value: RetrievalPathEvidence) -> RetrievalPathEvidenceInfo {
+    RetrievalPathEvidenceInfo {
+        path_id: value.path_id,
+        kind: enum_name::<mycel_sdk::proto::common::v1::RetrievalAccessPathKind>(value.kind),
+        index_id: value.index_id,
+        index_version_id: value.index_version_id,
+        index_generation_id: value.index_generation_id,
+        base_revision: revision_string(value.base_revision),
+        searchable_revision: revision_string(value.searchable_revision),
+        durable_revision: revision_string(value.durable_revision),
+        statistics_revision: revision_string(value.statistics_revision),
+        fallback: enum_name::<RetrievalFallback>(value.fallback),
+        missing_derived_data: value.missing_derived_data.to_string(),
+        outstanding_work: value.outstanding_work.to_string(),
+        partial: value.partial,
+        truncated: value.truncated,
+    }
+}
+
+fn operator_info(value: RetrievalPlanOperator) -> ExplainRetrievalOperatorInfo {
+    ExplainRetrievalOperatorInfo {
+        operator_id: value.operator_id,
+        kind: enum_name::<mycel_sdk::proto::client::v1::RetrievalPlanOperatorKind>(value.kind),
+        estimated_items: value.estimated_items.to_string(),
+        estimated_bytes: value.estimated_bytes.to_string(),
+        properties: value.properties,
+    }
+}
+
+fn revision_string(value: Option<mycel_sdk::proto::common::v1::DomainRevision>) -> Option<String> {
+    value.map(|value| value.revision.to_string())
+}
+
+fn duration_millis(value: Option<prost_types::Duration>) -> String {
+    value
+        .map(|value| {
+            let millis = i128::from(value.seconds) * 1000 + i128::from(value.nanos) / 1_000_000;
+            millis.to_string()
+        })
+        .unwrap_or_default()
+}
+
+fn enum_name<T>(value: i32) -> String
+where
+    T: TryFrom<i32> + std::fmt::Debug,
+{
+    T::try_from(value)
+        .map(|value| format!("{value:?}"))
+        .unwrap_or_else(|_| format!("Unknown({value})"))
+}
+
+fn required(value: &str, label: &str) -> Result<String, ConsoleCommandError> {
+    let value = value.trim();
+    if value.is_empty() {
+        Err(validation_error(format!("{label} is required")))
+    } else {
+        Ok(value.to_owned())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mycel_sdk::proto::client::v1::{retrieval_spec, vector_query_input};
+
+    fn input() -> ExecuteExactRetrievalInput {
+        ExecuteExactRetrievalInput {
+            space_id: "space-1".into(),
+            domain_id: "domain-1".into(),
+            query_mode: "typedVector".into(),
+            query_text: None,
+            vector_components: Some(vec![1.0, -0.0]),
+            embedding_type_id: Some("type-1".into()),
+            embedding_definition_version_id: String::new(),
+            inference_profile_version_id: None,
+            index_id: Some("index-1".into()),
+            index_version_id: None,
+            limit: 10,
+            minimum_score: None,
+            page_size: 5,
+            freshness: "currentOnly".into(),
+            coverage: "indexOnly".into(),
+            accuracy: "exact".into(),
+            partial_results: "disallow".into(),
+            budget: None,
+            exact_revision: None,
+            retrieval_request_id: "request-1".into(),
+        }
+    }
+
+    #[test]
+    fn accuracy_inputs_are_typed_and_fail_closed() {
+        assert_eq!(parse_accuracy("exact").unwrap(), AccuracyPolicy::Exact);
+        assert_eq!(
+            parse_accuracy("approximate").unwrap(),
+            AccuracyPolicy::Approximate
+        );
+        assert_eq!(parse_accuracy("auto").unwrap(), AccuracyPolicy::Auto);
+        assert!(parse_accuracy("caller-effort").is_err());
+    }
+
+    #[test]
+    fn typed_vector_input_is_encoded_inside_tauri_as_exact_float32() {
+        let request = build_request(input()).unwrap();
+        let retrieval_spec::Retrieval::Vector(vector) =
+            request.retrieval.unwrap().retrieval.unwrap();
+        let vector_query_input::QueryInput::TypedVector(query) =
+            vector.query.unwrap().query_input.unwrap()
+        else {
+            panic!("expected typed vector input")
+        };
+        let mut expected = Vec::new();
+        expected.extend_from_slice(&1.0f32.to_le_bytes());
+        expected.extend_from_slice(&(-0.0f32).to_le_bytes());
+        assert_eq!(query.vector_float32_le, expected);
+    }
+
+    #[test]
+    fn public_page_projection_contains_no_cursor_or_authorization_payload() {
+        let page = page_info(Default::default(), Some("local-session".into()));
+        let encoded = serde_json::to_string(&page).unwrap();
+        assert!(!encoded.contains("pageToken"));
+        assert!(!encoded.contains("authorizationRevision"));
+        assert!(!encoded.contains("rawVector"));
+        assert!(encoded.contains("retrievalSessionId"));
+    }
+}

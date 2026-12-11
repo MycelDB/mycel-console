@@ -18,7 +18,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ### Compatibility
 
-- Targets Mycel daemon/API v0.26.x and pins the published Rust SDK `v0.26.0` at `131ae7ebf2e5700f2e9b732a7428d29a43ddd365` for both CI and macOS builds.
+- Targets Mycel daemon/API v0.26.x and pins the published Rust SDK `v0.26.0` at `f1ded3169da4ff73014fdaaa9355706c15a7b4d1` for both CI and macOS builds.
 
 ## [v0.25.1] - 2026-11-24
 

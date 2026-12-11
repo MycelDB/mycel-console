@@ -10,6 +10,7 @@ import {
   startDerivedEmbeddingUpload as defaultStartUpload,
   uploadEmbeddingBatch as defaultUploadBatch,
 } from "../../../../services/adminService";
+import { newIdentity, newUuid } from "../../../../shared/lib/secureIdentity";
 import type {
   DerivedDataWorkInfo,
   EmbeddingExportInfo,
@@ -417,19 +418,6 @@ function parseVectorDraft(value: string): UploadEmbeddingBatchInput["vectors"] {
       values: candidate.values as number[],
     };
   });
-}
-
-function newUuid(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (character) => {
-    const random = Math.floor(Math.random() * 16);
-    const value = character === "x" ? random : (random & 0x3) | 0x8;
-    return value.toString(16);
-  });
-}
-
-function newIdentity(): string {
-  return newUuid();
 }
 
 function errorText(caught: unknown, fallback: string): string {

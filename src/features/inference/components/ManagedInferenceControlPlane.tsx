@@ -14,6 +14,7 @@ import {
   rotatePhase3Credential as defaultRotateCredential,
   setPhase3CredentialStatus as defaultSetCredentialStatus,
 } from "../../../services/adminService";
+import { newIdentity } from "../../../shared/lib/secureIdentity";
 import { AnalyzerLifecycleController } from "./AnalyzerLifecycleController";
 import { EmbeddingDefinitionLifecycleController } from "./EmbeddingDefinitionLifecycleController";
 import { EmbeddingTypeLifecycleController } from "./EmbeddingTypeLifecycleController";
@@ -605,14 +606,6 @@ function encodeSecret(value: string): number[] {
     }
   }
   return bytes;
-}
-
-function newIdentity(): string {
-  const randomUUID = globalThis.crypto?.randomUUID;
-  if (typeof randomUUID === "function") {
-    return randomUUID.call(globalThis.crypto);
-  }
-  return `console-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 function errorText(value: unknown, fallback: string): string {

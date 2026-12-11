@@ -12,6 +12,7 @@ import {
   planDomainSchema as defaultPlanSchema,
   validateDomainSchema as defaultValidateSchema,
 } from "../../../services/adminService";
+import { newIdentity } from "../../../shared/lib/secureIdentity";
 import type { DomainInfo } from "../../../types/domains";
 import type {
   ApplyDomainSchemaPlanInput,
@@ -395,13 +396,6 @@ function DiagnosticList({
       </ul>
     </div>
   );
-}
-
-function newIdentity(): string {
-  const randomUUID = globalThis.crypto?.randomUUID;
-  if (typeof randomUUID === "function")
-    return randomUUID.call(globalThis.crypto);
-  return `console-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 function errorText(value: unknown, fallback: string): string {

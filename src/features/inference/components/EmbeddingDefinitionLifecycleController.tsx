@@ -16,6 +16,7 @@ import {
   listManagedEmbeddingDefinitions as defaultListDefinitions,
   manageEmbeddingDefinitionVersionLifecycle as defaultManageVersion,
 } from "../../../services/adminService";
+import { newIdentity, newUuid } from "../../../shared/lib/secureIdentity";
 import type {
   CreateManagedEmbeddingDefinitionInput,
   CreateManagedEmbeddingDefinitionVersionInput,
@@ -594,24 +595,6 @@ function parseLabels(value: string): Record<string, string> {
     labels[trimmed.slice(0, separator).trim()] = trimmed.slice(separator + 1).trim();
   }
   return labels;
-}
-
-function newUuid(): string {
-  const randomUUID = globalThis.crypto?.randomUUID;
-  if (typeof randomUUID === "function") return randomUUID.call(globalThis.crypto);
-  const bytes = new Uint8Array(16);
-  if (typeof globalThis.crypto?.getRandomValues === "function") globalThis.crypto.getRandomValues(bytes);
-  else for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"));
-  return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10).join("")}`;
-}
-
-function newIdentity(): string {
-  const randomUUID = globalThis.crypto?.randomUUID;
-  if (typeof randomUUID === "function") return randomUUID.call(globalThis.crypto);
-  return `console-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 function errorText(value: unknown, fallback: string): string {

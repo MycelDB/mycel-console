@@ -13,6 +13,34 @@ export type IndexInfo = {
   deleteTime: string;
 };
 
+export type LexicalFieldConfigurationInfo = {
+  lexicalFieldId: string;
+  sourceFieldId: string;
+  indexAnalyzerVersionId: string;
+  searchAnalyzerVersionId: string;
+  emitPositions: boolean;
+  emitOffsets: boolean;
+};
+
+export type LexicalDocumentProjectionInfo = {
+  projectionId: string;
+  entityKind: string;
+  fields: LexicalFieldConfigurationInfo[];
+};
+
+export type LexicalFieldRankingInfo = {
+  lexicalFieldId: string;
+  weight: number;
+  b?: number;
+};
+
+export type LexicalRankingConfigurationInfo = {
+  algorithm: string;
+  k1?: number;
+  b?: number;
+  fields: LexicalFieldRankingInfo[];
+};
+
 export type IndexVersionInfo = {
   indexVersionId: string;
   indexId: string;
@@ -26,6 +54,8 @@ export type IndexVersionInfo = {
   permittedAlgorithms: string[];
   hnswMaximumConnections?: number;
   hnswConstructionEffort?: number;
+  lexicalProjections: LexicalDocumentProjectionInfo[];
+  lexicalDefaultRanking?: LexicalRankingConfigurationInfo;
   lifecycle: string;
   readiness: string;
   diagnostics: Array<{ code: string; severity: string; message: string }>;

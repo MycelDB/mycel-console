@@ -156,25 +156,14 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
     order: 20,
   },
   {
-    id: "search",
-    label: "Search",
-    route: "/search",
-    navGroup: "data",
-    requirements: [{ capability: "space.read" }, { capability: "domain.read" }],
-    fallback: "hide",
-    description:
-      "Lexical search, freshness diagnostics, and index maintenance.",
-    order: 20,
-  },
-  {
     id: "exact-retrieval",
-    label: "Exact Retrieval",
+    label: "Retrieval",
     route: "/retrieval",
     navGroup: "data",
     requirements: [{ capability: "retrieval.execute" }],
     fallback: "hide",
     description:
-      "Exact vector and natural-language retrieval with explicit coverage evidence.",
+      "Typed vector, natural-language vector, and exact lexical retrieval with explicit coverage evidence.",
     order: 21,
   },
   {

@@ -6,9 +6,11 @@ use mycel_sdk::proto::{
     },
 };
 use mycel_sdk::{
-    exact_read_context, latest_read_context, natural_language_request, typed_vector_request,
-    CoverageBudgetOptions, DomainRevision, RetrievalPager, RetrievalPolicyOptions,
-    VectorPopulationOptions, VectorRetrievalOptions,
+    exact_read_context, latest_read_context, lexical_and, lexical_field, lexical_keyword,
+    lexical_not, lexical_or, lexical_phrase, lexical_request, lexical_term,
+    natural_language_request, typed_vector_request, CoverageBudgetOptions, DomainRevision,
+    LexicalPopulationOptions, LexicalRankingOptions, LexicalRetrievalOptions, RetrievalPager,
+    RetrievalPolicyOptions, VectorPopulationOptions, VectorRetrievalOptions,
 };
 use tauri::State;
 
@@ -26,6 +28,9 @@ pub struct RetrievalBudgetInput {
     pub maximum_full_fallback_population: Option<String>,
     pub maximum_authoritative_vector_bytes: Option<String>,
     pub maximum_working_memory_bytes: Option<String>,
+    pub maximum_query_local_lexical_documents: Option<String>,
+    pub maximum_lexical_source_bytes: Option<String>,
+    pub maximum_lexical_fallback_documents: Option<String>,
     pub maximum_wait_milliseconds: Option<u64>,
 }
 
@@ -38,8 +43,11 @@ pub struct ExecuteExactRetrievalInput {
     pub query_text: Option<String>,
     pub vector_components: Option<Vec<f32>>,
     pub embedding_type_id: Option<String>,
-    pub embedding_definition_version_id: String,
+    pub embedding_definition_version_id: Option<String>,
     pub inference_profile_version_id: Option<String>,
+    pub lexical_expression: Option<LexicalExpressionInput>,
+    #[serde(default)]
+    pub projection_ids: Vec<String>,
     pub index_id: Option<String>,
     pub index_version_id: Option<String>,
     pub limit: u32,
@@ -52,6 +60,34 @@ pub struct ExecuteExactRetrievalInput {
     pub budget: Option<RetrievalBudgetInput>,
     pub exact_revision: Option<String>,
     pub retrieval_request_id: String,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum LexicalExpressionInput {
+    Term {
+        value: String,
+    },
+    Phrase {
+        value: String,
+    },
+    And {
+        children: Vec<LexicalExpressionInput>,
+    },
+    Or {
+        children: Vec<LexicalExpressionInput>,
+    },
+    Not {
+        child: Box<LexicalExpressionInput>,
+    },
+    Field {
+        lexical_field_id: String,
+        child: Box<LexicalExpressionInput>,
+    },
+    Keyword {
+        lexical_field_id: String,
+        value: String,
+    },
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -77,6 +113,10 @@ pub struct RetrievalResultInfo {
     pub metric: String,
     pub raw_metric_value: f64,
     pub raw_metric_orientation: String,
+    pub lexical_document_id: String,
+    pub projection_id: String,
+    pub ranking_algorithm: String,
+    pub matched_lexical_field_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -117,6 +157,9 @@ pub struct RetrievalPageInfo {
     pub vectors_scored: String,
     pub authoritative_vector_bytes_read: String,
     pub pending_revisions_processed: String,
+    pub lexical_documents_analyzed: String,
+    pub lexical_source_bytes_read: String,
+    pub postings_decoded: String,
     pub retained_memory_bytes: String,
     pub elapsed_milliseconds: String,
     pub has_more: bool,
@@ -302,7 +345,11 @@ fn build_request(
 ) -> Result<mycel_sdk::proto::client::v1::ExecuteRetrievalRequest, ConsoleCommandError> {
     let space_id = required(&input.space_id, "space id")?;
     let domain_id = required(&input.domain_id, "domain id")?;
-    let definition_id = input.embedding_definition_version_id.trim().to_owned();
+    let definition_id = input
+        .embedding_definition_version_id
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
     let read_context = match input.exact_revision.as_deref().map(str::trim) {
         Some(value) if !value.is_empty() => {
             let revision = DomainRevision::new(domain_id.clone(), value).map_err(sdk_error)?;
@@ -310,6 +357,39 @@ fn build_request(
         }
         _ => Some(latest_read_context()),
     };
+    let policy = RetrievalPolicyOptions {
+        freshness: parse_freshness(&input.freshness)?,
+        coverage: parse_coverage(&input.coverage)?,
+        accuracy: parse_accuracy(&input.accuracy)?,
+        partial_results: parse_partial(&input.partial_results)?,
+        budget: input.budget.map(parse_budget).transpose()?,
+    };
+    if input.query_mode == "lexical" {
+        let expression = input
+            .lexical_expression
+            .ok_or_else(|| validation_error("Typed lexical expression is required"))?;
+        return lexical_request(LexicalRetrievalOptions {
+            scope: ResourceScope {
+                space_id,
+                domain_id,
+            },
+            read_context,
+            population: LexicalPopulationOptions {
+                index_id: input.index_id.unwrap_or_default(),
+                index_version_id: input.index_version_id.unwrap_or_default(),
+                projection_ids: input.projection_ids,
+                eligible_entities: Vec::new(),
+            },
+            expression: build_lexical_expression(expression)?,
+            ranking: LexicalRankingOptions::default(),
+            limit: input.limit,
+            minimum_score: input.minimum_score,
+            policy,
+            retrieval_request_id: required(&input.retrieval_request_id, "retrieval request id")?,
+            page_size: input.page_size,
+        })
+        .map_err(sdk_error);
+    }
     let options = VectorRetrievalOptions {
         scope: ResourceScope {
             space_id,
@@ -328,13 +408,7 @@ fn build_request(
         },
         limit: input.limit,
         minimum_score: input.minimum_score,
-        policy: RetrievalPolicyOptions {
-            freshness: parse_freshness(&input.freshness)?,
-            coverage: parse_coverage(&input.coverage)?,
-            accuracy: parse_accuracy(&input.accuracy)?,
-            partial_results: parse_partial(&input.partial_results)?,
-            budget: input.budget.map(parse_budget).transpose()?,
-        },
+        policy,
         retrieval_request_id: required(&input.retrieval_request_id, "retrieval request id")?,
         page_size: input.page_size,
     };
@@ -374,6 +448,40 @@ fn build_request(
     }
 }
 
+fn build_lexical_expression(
+    input: LexicalExpressionInput,
+) -> Result<mycel_sdk::proto::common::v1::LexicalExpression, ConsoleCommandError> {
+    match input {
+        LexicalExpressionInput::Term { value } => lexical_term(value).map_err(sdk_error),
+        LexicalExpressionInput::Phrase { value } => lexical_phrase(value).map_err(sdk_error),
+        LexicalExpressionInput::And { children } => lexical_and(
+            children
+                .into_iter()
+                .map(build_lexical_expression)
+                .collect::<Result<Vec<_>, _>>()?,
+        )
+        .map_err(sdk_error),
+        LexicalExpressionInput::Or { children } => lexical_or(
+            children
+                .into_iter()
+                .map(build_lexical_expression)
+                .collect::<Result<Vec<_>, _>>()?,
+        )
+        .map_err(sdk_error),
+        LexicalExpressionInput::Not { child } => {
+            lexical_not(build_lexical_expression(*child)?).map_err(sdk_error)
+        }
+        LexicalExpressionInput::Field {
+            lexical_field_id,
+            child,
+        } => lexical_field(lexical_field_id, build_lexical_expression(*child)?).map_err(sdk_error),
+        LexicalExpressionInput::Keyword {
+            lexical_field_id,
+            value,
+        } => lexical_keyword(lexical_field_id, value).map_err(sdk_error),
+    }
+}
+
 fn parse_budget(input: RetrievalBudgetInput) -> Result<CoverageBudgetOptions, ConsoleCommandError> {
     Ok(CoverageBudgetOptions {
         maximum_pending_revision_span: parse_optional_u64(input.maximum_pending_revision_span)?,
@@ -385,6 +493,13 @@ fn parse_budget(input: RetrievalBudgetInput) -> Result<CoverageBudgetOptions, Co
             input.maximum_authoritative_vector_bytes,
         )?,
         maximum_working_memory_bytes: parse_optional_u64(input.maximum_working_memory_bytes)?,
+        maximum_query_local_lexical_documents: parse_optional_u64(
+            input.maximum_query_local_lexical_documents,
+        )?,
+        maximum_lexical_source_bytes: parse_optional_u64(input.maximum_lexical_source_bytes)?,
+        maximum_lexical_fallback_documents: parse_optional_u64(
+            input.maximum_lexical_fallback_documents,
+        )?,
         maximum_wait: input
             .maximum_wait_milliseconds
             .map(std::time::Duration::from_millis),
@@ -467,6 +582,9 @@ fn page_info(
         vectors_scored: statistics.vectors_scored.to_string(),
         authoritative_vector_bytes_read: statistics.authoritative_vector_bytes_read.to_string(),
         pending_revisions_processed: statistics.pending_revisions_processed.to_string(),
+        lexical_documents_analyzed: statistics.lexical_documents_analyzed.to_string(),
+        lexical_source_bytes_read: statistics.lexical_source_bytes_read.to_string(),
+        postings_decoded: statistics.postings_decoded.to_string(),
         retained_memory_bytes: statistics.retained_memory_bytes.to_string(),
         elapsed_milliseconds: duration_millis(statistics.elapsed),
         has_more: retrieval_session_id.is_some(),
@@ -477,6 +595,7 @@ fn page_info(
 fn result_info(value: RetrievalResult) -> RetrievalResultInfo {
     let entity = value.entity.unwrap_or_default();
     let vector = value.vector_evidence.unwrap_or_default();
+    let lexical = value.lexical_evidence.unwrap_or_default();
     RetrievalResultInfo {
         entity_kind: enum_name::<mycel_sdk::proto::common::v1::EntityKind>(entity.entity_kind),
         entity_id: entity.entity_id,
@@ -494,6 +613,12 @@ fn result_info(value: RetrievalResult) -> RetrievalResultInfo {
         raw_metric_orientation: enum_name::<mycel_sdk::proto::common::v1::MetricOrientation>(
             vector.raw_metric_orientation,
         ),
+        lexical_document_id: lexical.lexical_document_id,
+        projection_id: lexical.projection_id,
+        ranking_algorithm: enum_name::<mycel_sdk::proto::common::v1::LexicalRankingAlgorithm>(
+            lexical.ranking_algorithm,
+        ),
+        matched_lexical_field_ids: lexical.matched_lexical_field_ids,
     }
 }
 
@@ -570,8 +695,10 @@ mod tests {
             query_text: None,
             vector_components: Some(vec![1.0, -0.0]),
             embedding_type_id: Some("type-1".into()),
-            embedding_definition_version_id: String::new(),
+            embedding_definition_version_id: None,
             inference_profile_version_id: None,
+            lexical_expression: None,
+            projection_ids: Vec::new(),
             index_id: Some("index-1".into()),
             index_version_id: None,
             limit: 10,
@@ -602,7 +729,10 @@ mod tests {
     fn typed_vector_input_is_encoded_inside_tauri_as_exact_float32() {
         let request = build_request(input()).unwrap();
         let retrieval_spec::Retrieval::Vector(vector) =
-            request.retrieval.unwrap().retrieval.unwrap();
+            request.retrieval.unwrap().retrieval.unwrap()
+        else {
+            panic!("expected vector input")
+        };
         let vector_query_input::QueryInput::TypedVector(query) =
             vector.query.unwrap().query_input.unwrap()
         else {
@@ -612,6 +742,32 @@ mod tests {
         expected.extend_from_slice(&1.0f32.to_le_bytes());
         expected.extend_from_slice(&(-0.0f32).to_le_bytes());
         assert_eq!(query.vector_float32_le, expected);
+    }
+
+    #[test]
+    fn typed_lexical_input_builds_without_inference_payloads() {
+        let mut value = input();
+        value.query_mode = "lexical".into();
+        value.vector_components = None;
+        value.embedding_type_id = None;
+        value.projection_ids = vec!["projection-1".into()];
+        value.lexical_expression = Some(LexicalExpressionInput::Field {
+            lexical_field_id: "title".into(),
+            child: Box::new(LexicalExpressionInput::Term {
+                value: "graph".into(),
+            }),
+        });
+        let request = build_request(value).unwrap();
+        let retrieval_spec::Retrieval::Lexical(lexical) =
+            request.retrieval.unwrap().retrieval.unwrap()
+        else {
+            panic!("expected lexical input")
+        };
+        assert_eq!(
+            lexical.population.unwrap().projection_ids,
+            vec!["projection-1"]
+        );
+        assert!(lexical.expression.is_some());
     }
 
     #[test]

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ExactRetrievalPage } from "./ExactRetrievalPage";
 import type { RetrievalPageInfo } from "../../../types/retrieval";
@@ -41,6 +41,10 @@ function page(overrides: Partial<RetrievalPageInfo> = {}): RetrievalPageInfo {
         metric: "Cosine",
         rawMetricValue: 0.9,
         rawMetricOrientation: "HigherIsBetter",
+        lexicalDocumentId: "",
+        projectionId: "",
+        rankingAlgorithm: "Unspecified",
+        matchedLexicalFieldIds: [],
       },
     ],
     requestedRevision: "10",
@@ -58,6 +62,9 @@ function page(overrides: Partial<RetrievalPageInfo> = {}): RetrievalPageInfo {
     vectorsScored: "1",
     authoritativeVectorBytesRead: "12",
     pendingRevisionsProcessed: "0",
+    lexicalDocumentsAnalyzed: "0",
+    lexicalSourceBytesRead: "0",
+    postingsDecoded: "0",
     retainedMemoryBytes: "100",
     elapsedMilliseconds: "1",
     hasMore: false,
@@ -177,6 +184,58 @@ test("submits approximate accuracy and renders requested versus achieved evidenc
     ),
   );
   expect(await screen.findByText(/accuracy Approximate → Approximate/)).toBeInTheDocument();
+});
+
+test("submits a typed lexical expression without inference inputs", async () => {
+  const executeService = jest.fn().mockResolvedValue(
+    page({
+      results: [
+        {
+          ...page().results[0],
+          embeddingId: "",
+          lexicalDocumentId: "document-1",
+          projectionId: "projection-1",
+          rankingAlgorithm: "Bm25",
+          matchedLexicalFieldIds: ["title"],
+        },
+      ],
+      postingsDecoded: "12",
+    }),
+  );
+  renderPage({ executeService });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Domain")).toHaveValue("domain-1"),
+  );
+  await userEvent.selectOptions(screen.getByLabelText("Input"), "lexical");
+  await userEvent.type(screen.getByLabelText("Index ID"), "index-1");
+  const expression = screen.getByLabelText(/Typed lexical expression/);
+  fireEvent.change(expression, {
+    target: {
+      value:
+        '{"kind":"field","lexicalFieldId":"title","child":{"kind":"term","value":"graph"}}',
+    },
+  });
+  await userEvent.type(
+    screen.getByLabelText(/Projection IDs/),
+    "projection-1",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Execute" }));
+
+  await waitFor(() =>
+    expect(executeService).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryMode: "lexical",
+        indexId: "index-1",
+        projectionIds: ["projection-1"],
+        lexicalExpression: {
+          kind: "field",
+          lexicalFieldId: "title",
+          child: { kind: "term", value: "graph" },
+        },
+      }),
+    ),
+  );
+  expect(await screen.findByText(/Document document-1/)).toBeInTheDocument();
 });
 
 test("cancels retained pagination using only the local session handle", async () => {

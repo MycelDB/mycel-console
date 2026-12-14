@@ -16,7 +16,6 @@ import {
 import { IndexesPage } from "../../features/intelligence/indexes/pages/IndexesPage";
 import { VectorStoresPage } from "../../features/intelligence/vector-stores";
 import { ExactRetrievalPage } from "../../features/retrieval/pages/ExactRetrievalPage";
-import { LexicalSearchPage } from "../../features/search";
 import { SpaceDetailPage, SpacesPage } from "../../features/spaces";
 import { UsagePage } from "../../features/usage";
 import { UserDetailPage, UsersPage } from "../../features/users";
@@ -181,20 +180,7 @@ export function AppShell({
               path="/spaces/:spaceId"
               element={<SpaceDetailPage principalContext={principalContext} />}
             />
-            <Route
-              path="/search"
-              element={
-                <RequireCapabilities
-                  principalContext={principalContext}
-                  requirements={[
-                    requirement("space.read"),
-                    requirement("domain.read"),
-                  ]}
-                >
-                  <LexicalSearchPage principalContext={principalContext} />
-                </RequireCapabilities>
-              }
-            />
+            <Route path="/search" element={<Navigate to="/retrieval" replace />} />
             <Route
               path="/retrieval"
               element={

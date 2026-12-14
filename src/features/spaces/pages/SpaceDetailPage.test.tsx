@@ -597,9 +597,8 @@ test("uses current console principal for graph query without a separate client l
   await userEvent.click(screen.getByRole("tab", { name: "Graph query" }));
 
   expect(screen.getByText(/martin @ 127.0.0.1:19091/i)).toBeInTheDocument();
-  expect(
-    screen.getByText(/read-write, subject to daemon authorization/i),
-  ).toBeInTheDocument();
+  expect(screen.getByText(/ranked search execution requires read-only/i)).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: /use a read-write transaction/i })).not.toBeChecked();
   expect(
     screen.queryByRole("button", { name: /connect client session/i }),
   ).not.toBeInTheDocument();

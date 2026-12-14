@@ -34,6 +34,7 @@ import {
   enableAutomation as defaultEnableAutomation,
   executeGql,
   executeGqlScript,
+  explainGql,
   getAutomation as defaultGetAutomation,
   getAutomationRun as defaultGetAutomationRun,
   getClientQuerySession as defaultGetClientQuerySession,
@@ -76,6 +77,8 @@ import type {
   BlobAttachmentResponse,
   ClientQuerySessionInfo,
   CreateBlobAttachmentInput,
+  QueryParameterInput,
+  QueryResourceLimitsInput,
 } from "../../../types/clientQuery";
 import type {
   LookupSpaceRouteInput,
@@ -2098,7 +2101,10 @@ function GraphQueryConsolePreview({
   const [resultView, setResultView] = useState<"result" | "raw">(
     "result",
   );
-  const readWrite = true;
+  const [parametersText, setParametersText] = useState("{}");
+  const [resourceLimitsText, setResourceLimitsText] = useState("{}");
+  const [readWrite, setReadWrite] = useState(false);
+  const [operation, setOperation] = useState<"run" | "explain" | null>(null);
   const [confirmWrite, setConfirmWrite] = useState(false);
   const [alwaysConfirmWrite, setAlwaysConfirmWrite] = useState(
     () =>
@@ -2148,18 +2154,32 @@ function GraphQueryConsolePreview({
   }, [alwaysConfirmWrite]);
 
   function requestRunQuery() {
-    if (alwaysConfirmWrite) {
+    if (readWrite && alwaysConfirmWrite) {
       setConfirmWrite(true);
       return;
     }
     void runQuery();
   }
 
+  function parsedQueryOptions() {
+    const parameters = JSON.parse(parametersText) as Record<string, QueryParameterInput>;
+    const resourceLimits = JSON.parse(resourceLimitsText) as QueryResourceLimitsInput;
+    if (!parameters || Array.isArray(parameters) || typeof parameters !== "object") {
+      throw new Error("Parameters must be a JSON object");
+    }
+    if (!resourceLimits || Array.isArray(resourceLimits) || typeof resourceLimits !== "object") {
+      throw new Error("Resource limits must be a JSON object");
+    }
+    return { parameters, resourceLimits };
+  }
+
   async function runQuery() {
     setLoading(true);
+    setOperation("run");
     setError("");
     setResult(null);
     try {
+      const { parameters, resourceLimits } = parsedQueryOptions();
       const isScript = queryText.includes(";");
       const response = isScript
         ? await executeGqlScript({
@@ -2169,6 +2189,8 @@ function GraphQueryConsolePreview({
             pageSize: 100,
             readWrite,
             stopOnError,
+            parameters,
+            resourceLimits,
           })
         : await executeGql({
             spaceId,
@@ -2176,6 +2198,8 @@ function GraphQueryConsolePreview({
             query: queryText,
             pageSize: 100,
             readWrite,
+            parameters,
+            resourceLimits,
           });
       setResult(response);
     } catch (err) {
@@ -2188,6 +2212,23 @@ function GraphQueryConsolePreview({
       );
     } finally {
       setLoading(false);
+      setOperation(null);
+    }
+  }
+
+  async function explainQuery() {
+    setLoading(true);
+    setOperation("explain");
+    setError("");
+    setResult(null);
+    try {
+      const { parameters, resourceLimits } = parsedQueryOptions();
+      setResult(await explainGql({ spaceId, domainId, query: queryText, parameters, resourceLimits, readWrite }));
+    } catch (err) {
+      setError(errorMessage(err, "Explain failed"));
+    } finally {
+      setLoading(false);
+      setOperation(null);
     }
   }
 
@@ -2269,10 +2310,20 @@ function GraphQueryConsolePreview({
               ))}
             </select>
           </label>
-          <div>
-            <span className="font-medium">Transaction:</span> Read-write,
-            subject to daemon authorization
-          </div>
+          <label
+            className={`flex items-start gap-2 text-sm ${themeClasses.text.parts.bodyLight} ${themeClasses.text.parts.darkSecondary}`}
+          >
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-600"
+              checked={readWrite}
+              onChange={(event) => setReadWrite(event.target.checked)}
+            />
+            Use a read-write transaction
+          </label>
+          <Text intent="muted" size="xs">
+            Ranked SEARCH execution requires read-only. Read-write mode remains available for mutations and side-effect-free Explain.
+          </Text>
           <label
             className={`flex items-start gap-2 text-sm ${themeClasses.text.parts.bodyLight} ${themeClasses.text.parts.darkSecondary}`}
           >
@@ -2293,7 +2344,7 @@ function GraphQueryConsolePreview({
               checked={alwaysConfirmWrite}
               onChange={(event) => setAlwaysConfirmWrite(event.target.checked)}
             />
-            Confirm before running queries
+            Confirm before committing read-write queries
           </label>
         </div>
         <div>
@@ -2311,9 +2362,37 @@ function GraphQueryConsolePreview({
             onKeyDown={(event) => event.stopPropagation()}
             spellCheck={false}
           />
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <label className="block text-sm font-medium">
+              Typed parameters (JSON)
+              <textarea
+                aria-label="Typed query parameters"
+                className={`mt-1 h-32 w-full rounded-lg border border-slate-300 ${themeClasses.surface.input} p-3 font-mono text-xs dark:border-slate-700`}
+                value={parametersText}
+                onChange={(event) => setParametersText(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Caller-lowered resource limits (JSON)
+              <textarea
+                aria-label="Query resource limits"
+                className={`mt-1 h-32 w-full rounded-lg border border-slate-300 ${themeClasses.surface.input} p-3 font-mono text-xs dark:border-slate-700`}
+                value={resourceLimitsText}
+                onChange={(event) => setResourceLimitsText(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+          </div>
+          <Text intent="muted" size="xs" className="mt-2">
+            Scalar example: {`{"query":{"kind":"value","value":"raft recovery"},"top":{"kind":"value","value":25}}`}. Typed vectors use kind "vector", an embeddingTypeId, and canonical vectorFloat32Le byte values.
+          </Text>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button disabled={!canRun} onClick={requestRunQuery}>
-              {loading ? "Running…" : "Run query"}
+              {operation === "run" ? "Running…" : "Run query"}
+            </Button>
+            <Button variant="secondary" disabled={!canRun} onClick={() => void explainQuery()}>
+              {operation === "explain" ? "Explaining…" : "Explain"}
             </Button>
             <Button
               variant="secondary"

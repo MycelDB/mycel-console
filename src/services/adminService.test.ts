@@ -9,6 +9,8 @@ import {
   deleteSpace,
   disableGraphProcedure,
   enableGraphProcedure,
+  executeGql,
+  explainGql,
   getBackupOperation,
   getBackupPolicy,
   getClusterHealth,
@@ -75,6 +77,23 @@ const invokeMock = jest.mocked(invoke);
 
 beforeEach(() => {
   invokeMock.mockReset();
+});
+
+test("forwards typed query parameters, resource limits, and explain requests", async () => {
+  const input = {
+    spaceId: "space-1",
+    domainId: "domain-1",
+    query: "MATCH (n) SEARCH n USING LEXICAL INDEX 'notes' QUERY TEXT $query AS hit RETURN n, SCORE(hit)",
+    parameters: { query: { kind: "value" as const, value: "raft recovery" } },
+    resourceLimits: { maximumCandidatesExamined: 1000 },
+    readWrite: false,
+  };
+  invokeMock.mockResolvedValueOnce({ result: {}, diagnostics: {} });
+  await expect(executeGql(input)).resolves.toEqual({ result: {}, diagnostics: {} });
+  expect(invokeMock).toHaveBeenLastCalledWith("admin_console_execute_gql", { input });
+  invokeMock.mockResolvedValueOnce({ diagnostics: { explainOnly: true } });
+  await expect(explainGql(input)).resolves.toEqual({ diagnostics: { explainOnly: true } });
+  expect(invokeMock).toHaveBeenLastCalledWith("admin_console_explain_gql", { input });
 });
 
 test("normalizes structured app errors", () => {

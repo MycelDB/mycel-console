@@ -121,6 +121,8 @@ import type {
   ExecuteGqlResponse,
   ExecuteGqlScriptInput,
   ExecuteGqlScriptResponse,
+  ExplainGqlInput,
+  ExplainGqlResponse,
   ExecuteGraphQueryInput,
   ExecuteGraphQueryResponse,
 } from "../types/clientQuery";
@@ -566,6 +568,12 @@ export async function executeGql(
   input: ExecuteGqlInput,
 ): Promise<ExecuteGqlResponse> {
   return invoke<ExecuteGqlResponse>("admin_console_execute_gql", { input });
+}
+
+export async function explainGql(
+  input: ExplainGqlInput,
+): Promise<ExplainGqlResponse> {
+  return invoke<ExplainGqlResponse>("admin_console_explain_gql", { input });
 }
 
 export async function executeGqlScript(

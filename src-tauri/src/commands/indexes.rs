@@ -2,7 +2,9 @@ use mycel_sdk::proto::{
     admin::v1::{
         GetRetrievalMaintenanceOperationRequest, Index, IndexGeneration, IndexVersion,
         InspectRetrievalMaintenanceRequest, ListIndexGenerationsRequest, ListIndexVersionsRequest,
-        ListIndexesRequest, RetrievalMaintenanceStatus, RetrievalMaintenanceTarget,
+        ListIndexesRequest, ListRetrievalMaintenanceOperationsRequest, RetrievalMaintenanceStatus,
+        RetrievalMaintenanceTarget, RetryRetrievalMaintenanceOperationRequest,
+        StartEmbeddingBackfillRequest, StartManagedEmbeddingGenerationRequest,
         StartRetrievalCompactionRequest, StartRetrievalRebuildRequest,
         StartRetrievalReconciliationRequest, ValidateRetrievalMaintenanceRequest,
     },
@@ -87,6 +89,22 @@ pub struct RetrievalMaintenanceOperationInput {
     pub space_id: String,
     pub domain_id: String,
     pub operation_id: String,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalGenerationInput {
+    pub space_id: String,
+    pub domain_id: String,
+    pub embedding_definition_version_id: String,
+    pub idempotency_key: String,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListRetrievalMaintenanceOperationsInput {
+    pub space_id: String,
+    pub domain_id: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -464,6 +482,56 @@ pub async fn admin_start_retrieval_compaction(
 }
 
 #[tauri::command]
+pub async fn admin_start_managed_embedding_generation(
+    state: State<'_, AppState>,
+    input: RetrievalGenerationInput,
+) -> Result<RetrievalMaintenanceOperationInfo, ConsoleCommandError> {
+    let scope = scope(&input.space_id, &input.domain_id)?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let operation = session
+        ._client
+        .start_managed_embedding_generation(StartManagedEmbeddingGenerationRequest {
+            scope: Some(scope),
+            embedding_definition_version_id: required(
+                &input.embedding_definition_version_id,
+                "embedding definition version id",
+            )?,
+            idempotency_key: required(&input.idempotency_key, "idempotency key")?,
+        })
+        .await
+        .map_err(sdk_error)?;
+    Ok(operation_info(operation))
+}
+
+#[tauri::command]
+pub async fn admin_start_embedding_backfill(
+    state: State<'_, AppState>,
+    input: RetrievalGenerationInput,
+) -> Result<RetrievalMaintenanceOperationInfo, ConsoleCommandError> {
+    let scope = scope(&input.space_id, &input.domain_id)?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let operation = session
+        ._client
+        .start_embedding_backfill(StartEmbeddingBackfillRequest {
+            scope: Some(scope),
+            embedding_definition_version_id: required(
+                &input.embedding_definition_version_id,
+                "embedding definition version id",
+            )?,
+            idempotency_key: required(&input.idempotency_key, "idempotency key")?,
+        })
+        .await
+        .map_err(sdk_error)?;
+    Ok(operation_info(operation))
+}
+
+#[tauri::command]
 pub async fn admin_start_retrieval_reconciliation(
     state: State<'_, AppState>,
     input: RetrievalMaintenanceInput,
@@ -520,6 +588,54 @@ async fn start_maintenance(
             .await
             .map_err(sdk_error)?
     };
+    Ok(operation_info(operation))
+}
+
+#[tauri::command]
+pub async fn admin_list_retrieval_maintenance_operations(
+    state: State<'_, AppState>,
+    input: ListRetrievalMaintenanceOperationsInput,
+) -> Result<Vec<RetrievalMaintenanceOperationInfo>, ConsoleCommandError> {
+    let scope = scope(&input.space_id, &input.domain_id)?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    session
+        ._client
+        .list_all_retrieval_maintenance_operations(Some(
+            ListRetrievalMaintenanceOperationsRequest {
+                scope: Some(scope),
+                kind: Vec::new(),
+                state: Vec::new(),
+                page_size: 100,
+                page_token: String::new(),
+            },
+        ))
+        .await
+        .map(|operations| operations.into_iter().map(operation_info).collect())
+        .map_err(sdk_error)
+}
+
+#[tauri::command]
+pub async fn admin_retry_retrieval_maintenance_operation(
+    state: State<'_, AppState>,
+    input: RetrievalMaintenanceOperationInput,
+) -> Result<RetrievalMaintenanceOperationInfo, ConsoleCommandError> {
+    let scope = scope(&input.space_id, &input.domain_id)?;
+    let operation_id = required(&input.operation_id, "operation id")?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let operation = session
+        ._client
+        .retry_retrieval_maintenance(RetryRetrievalMaintenanceOperationRequest {
+            scope: Some(scope),
+            operation_id,
+        })
+        .await
+        .map_err(sdk_error)?;
     Ok(operation_info(operation))
 }
 

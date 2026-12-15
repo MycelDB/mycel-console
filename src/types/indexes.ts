@@ -145,6 +145,13 @@ export type RetrievalMaintenanceOperationInfo = {
   updateTime: string;
 };
 
+export type RetrievalGenerationInput = IndexScopeInput & {
+  embeddingDefinitionVersionId: string;
+  idempotencyKey: string;
+};
+
+export type ListRetrievalMaintenanceOperationsInput = IndexScopeInput;
+
 export type CancelRetrievalMaintenanceInput = IndexScopeInput & {
   operationId: string;
 };

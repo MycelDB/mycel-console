@@ -100,7 +100,9 @@ import type {
   ListIndexGenerationsInput,
   ListIndexesInput,
   ListIndexVersionsInput,
+  ListRetrievalMaintenanceOperationsInput,
   ManageIndexVersionInput,
+  RetrievalGenerationInput,
   RetrievalMaintenanceInput,
   RetrievalMaintenanceOperationInfo,
   RetrievalMaintenanceStatusInfo,
@@ -2281,11 +2283,47 @@ export async function startRetrievalCompaction(
   );
 }
 
+export async function startManagedEmbeddingGeneration(
+  input: RetrievalGenerationInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_managed_embedding_generation",
+    { input },
+  );
+}
+
+export async function startEmbeddingBackfill(
+  input: RetrievalGenerationInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_embedding_backfill",
+    { input },
+  );
+}
+
 export async function startRetrievalReconciliation(
   input: RetrievalMaintenanceInput,
 ): Promise<RetrievalMaintenanceOperationInfo> {
   return invoke<RetrievalMaintenanceOperationInfo>(
     "admin_start_retrieval_reconciliation",
+    { input },
+  );
+}
+
+export async function listRetrievalMaintenanceOperations(
+  input: ListRetrievalMaintenanceOperationsInput,
+): Promise<RetrievalMaintenanceOperationInfo[]> {
+  return invoke<RetrievalMaintenanceOperationInfo[]>(
+    "admin_list_retrieval_maintenance_operations",
+    { input },
+  );
+}
+
+export async function retryRetrievalMaintenanceOperation(
+  input: CancelRetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_retry_retrieval_maintenance_operation",
     { input },
   );
 }

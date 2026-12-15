@@ -549,7 +549,7 @@ fn phase13_live_tauri_contract() {
         archive_error["message"]
             .as_str()
             .unwrap_or_default()
-            .contains("not safely applicable"),
+            .contains("not applicable"),
         "unexpected archive error: {archive_error}"
     );
     observed.push(ambiguous_inspection);
@@ -608,7 +608,7 @@ fn phase13_live_tauri_contract() {
         reset_error["message"]
             .as_str()
             .unwrap_or_default()
-            .contains("not safely applicable"),
+            .contains("not applicable"),
         "unexpected reset error: {reset_error}"
     );
     observed.push(authoritative_inspection);

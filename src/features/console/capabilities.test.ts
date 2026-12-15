@@ -122,17 +122,17 @@ test("wildcard capability satisfies scoped requirements", () => {
   ).toBe(true);
 });
 
-test("semantic search does not satisfy semantic management", () => {
-  const semanticState = completeCapabilities([
-    capability("CAPABILITY_SEMANTIC_SEARCH"),
+test("retrieval execution does not satisfy retrieval maintenance management", () => {
+  const retrievalState = completeCapabilities([
+    capability("CAPABILITY_RETRIEVAL_EXECUTE"),
   ]);
 
-  expect(hasCapability(semanticState, requirement("semantic.search"))).toBe(
+  expect(hasCapability(retrievalState, requirement("retrieval.execute"))).toBe(
     true,
   );
-  expect(hasCapability(semanticState, requirement("semantic.manage"))).toBe(
-    false,
-  );
+  expect(
+    hasCapability(retrievalState, requirement("retrieval.maintenance.manage")),
+  ).toBe(false);
 });
 
 test("manage capabilities satisfy matching read requirements", () => {

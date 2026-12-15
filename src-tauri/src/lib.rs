@@ -70,18 +70,9 @@ use commands::indexes::{
     admin_validate_retrieval_maintenance,
 };
 use commands::inference::{
-    admin_apply_inference_package, admin_create_inference_credential,
-    admin_create_inference_credential_grant, admin_create_inference_policy,
-    admin_create_inference_profile, admin_delete_inference_credential,
-    admin_delete_inference_credential_grant, admin_delete_inference_policy,
-    admin_delete_inference_profile, admin_expire_inference_credential_grant,
-    admin_expire_inference_policy, admin_list_inference_credential_grants,
-    admin_list_inference_credentials, admin_list_inference_packages, admin_list_inference_policies,
-    admin_list_inference_profiles, admin_list_inference_usage_events,
+    admin_apply_inference_package, admin_list_inference_packages,
     admin_list_model_endpoint_capabilities, admin_list_model_endpoints, admin_list_models,
-    admin_list_vector_stores, admin_rotate_inference_credential,
-    admin_set_inference_credential_status, admin_set_inference_profile_enabled,
-    admin_summarize_inference_usage,
+    admin_list_vector_stores,
 };
 use commands::inference_attempts::admin_list_managed_inference_attempts;
 use commands::inference_authorization::{
@@ -107,9 +98,6 @@ use commands::inference_profiles::{
     admin_delete_managed_inference_profile, admin_list_managed_inference_profile_usage,
     admin_list_managed_inference_profile_versions, admin_list_managed_inference_profiles,
     admin_manage_inference_profile_version_lifecycle,
-};
-use commands::lexical::{
-    admin_rebuild_lexical_index, client_get_lexical_index_status, client_lexical_search,
 };
 use commands::phase3_control_plane::{
     admin_create_phase3_credential, admin_delete_phase3_credential, admin_get_phase3_control_plane,
@@ -137,18 +125,6 @@ use commands::search_profiles::{
     admin_create_search_profile, admin_create_search_profile_version, admin_delete_search_profile,
     admin_list_search_profile_versions, admin_list_search_profiles,
     admin_manage_search_profile_version, admin_validate_search_profile_version,
-};
-use commands::semantic::{
-    admin_create_semantic_rule, admin_delete_semantic_rule, admin_get_semantic_rule,
-    admin_list_semantic_rules, admin_set_semantic_rule_enabled, admin_update_semantic_rule,
-    admin_validate_semantic_rule, client_semantic_search,
-};
-use commands::semantic_maintenance::{
-    admin_analyze_semantic_dirty_work, admin_backfill_semantic_rule,
-    admin_cancel_semantic_maintenance_work, admin_get_semantic_maintenance_status,
-    admin_get_semantic_reliability_status, admin_list_semantic_maintenance_work,
-    admin_process_semantic_dirty_work, admin_rebuild_semantic_rule,
-    admin_retry_semantic_maintenance_work,
 };
 use commands::spaces::{
     admin_create_space, admin_delete_space, admin_get_space, admin_list_spaces,
@@ -234,26 +210,6 @@ pub fn run() {
             admin_list_procedure_inference_attempts,
             admin_list_procedure_inference_attempt_changes,
             admin_list_domains,
-            admin_list_semantic_rules,
-            admin_get_semantic_rule,
-            admin_validate_semantic_rule,
-            admin_create_semantic_rule,
-            admin_update_semantic_rule,
-            admin_set_semantic_rule_enabled,
-            admin_delete_semantic_rule,
-            client_semantic_search,
-            client_lexical_search,
-            client_get_lexical_index_status,
-            admin_rebuild_lexical_index,
-            admin_get_semantic_maintenance_status,
-            admin_get_semantic_reliability_status,
-            admin_rebuild_semantic_rule,
-            admin_list_semantic_maintenance_work,
-            admin_retry_semantic_maintenance_work,
-            admin_cancel_semantic_maintenance_work,
-            admin_analyze_semantic_dirty_work,
-            admin_process_semantic_dirty_work,
-            admin_backfill_semantic_rule,
             admin_create_principal,
             admin_disable_principal,
             admin_enable_principal,
@@ -351,25 +307,6 @@ pub fn run() {
             admin_list_vector_stores,
             admin_list_model_endpoint_capabilities,
             admin_apply_inference_package,
-            admin_list_inference_profiles,
-            admin_create_inference_profile,
-            admin_set_inference_profile_enabled,
-            admin_delete_inference_profile,
-            admin_list_inference_credentials,
-            admin_create_inference_credential,
-            admin_set_inference_credential_status,
-            admin_rotate_inference_credential,
-            admin_delete_inference_credential,
-            admin_list_inference_credential_grants,
-            admin_create_inference_credential_grant,
-            admin_expire_inference_credential_grant,
-            admin_delete_inference_credential_grant,
-            admin_list_inference_policies,
-            admin_create_inference_policy,
-            admin_expire_inference_policy,
-            admin_delete_inference_policy,
-            admin_list_inference_usage_events,
-            admin_summarize_inference_usage,
             admin_list_indexes,
             admin_list_index_versions,
             admin_list_index_generations,

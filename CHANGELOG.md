@@ -10,6 +10,20 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 - Added Search Profile catalog/version editing with immutable dependency evidence, side-effect-free validation review, explicit activation/deprecation/retirement/delete confirmations, typed profile execution and Explain, bounded continuations, and per-path/RRF/graph evidence rendering.
 
+### Changed
+
+- Access now uses only the authoritative managed inference control plane and durable inference attempts.
+- Automation profile selection now reads authoritative managed inference profiles; retired intelligence-access usage summaries are no longer presented.
+
+### Removed
+
+- Removed direct semantic and legacy lexical search pages, Semantic Rules routes, space semantic-maintenance panels, and their local types/tests.
+- Removed obsolete semantic, lexical-maintenance, semantic-maintenance, and intelligence-access Tauri commands without compatibility adapters.
+
+### Compatibility
+
+- This is the coordinated Phase 12 breaking UI line. Compatibility metadata remains on the last qualified release until Lab source-contract qualification completes.
+
 ## [v0.26.0] - 2026-11-27
 
 ### Added

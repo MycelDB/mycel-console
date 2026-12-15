@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "npm run check:phase12 && tsc && vite build",
     "preview": "vite preview",
     "test": "jest",
+    "check:phase12": "node scripts/check-phase12-removed-surfaces.mjs",
     "validate:mycel-compatibility": "node scripts/validate-mycel-compatibility.mjs",
     "tauri": "tauri"
   },

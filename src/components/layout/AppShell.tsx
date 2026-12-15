@@ -9,10 +9,6 @@ import { ActivityPage } from "../../features/activity/ActivityPage";
 import { AccessPage } from "../../features/intelligence/access";
 import { ModelsPage } from "../../features/intelligence/models";
 import { AutomationsPage } from "../../features/intelligence/automations";
-import {
-  SemanticRuleEditorPage,
-  SemanticRulesPage,
-} from "../../features/intelligence/semantic";
 import { IndexesPage } from "../../features/intelligence/indexes/pages/IndexesPage";
 import { VectorStoresPage } from "../../features/intelligence/vector-stores";
 import { SearchProfilesPage } from "../../features/intelligence/search-profiles";
@@ -206,10 +202,6 @@ export function AppShell({
               }
             />
             <Route
-              path="/search"
-              element={<Navigate to="/retrieval" replace />}
-            />
-            <Route
               path="/retrieval"
               element={
                 <RequireCapabilities
@@ -337,57 +329,6 @@ export function AppShell({
                   ]}
                 >
                   <AutomationsPage principalContext={principalContext} />
-                </RequireCapabilities>
-              }
-            />
-            <Route
-              path="/intelligence/semantic-rules"
-              element={
-                <RequireCapabilities
-                  principalContext={principalContext}
-                  requirements={[
-                    requirement("semantic.search"),
-                    requirement("space.read"),
-                    requirement("domain.read"),
-                  ]}
-                >
-                  <SemanticRulesPage principalContext={principalContext} />
-                </RequireCapabilities>
-              }
-            />
-            <Route
-              path="/intelligence/semantic-rules/new"
-              element={
-                <RequireCapabilities
-                  principalContext={principalContext}
-                  requirements={[
-                    requirement("semantic.search"),
-                    requirement("space.read"),
-                    requirement("domain.read"),
-                  ]}
-                >
-                  <SemanticRuleEditorPage
-                    mode="create"
-                    principalContext={principalContext}
-                  />
-                </RequireCapabilities>
-              }
-            />
-            <Route
-              path="/intelligence/semantic-rules/:ruleId"
-              element={
-                <RequireCapabilities
-                  principalContext={principalContext}
-                  requirements={[
-                    requirement("semantic.search"),
-                    requirement("space.read"),
-                    requirement("domain.read"),
-                  ]}
-                >
-                  <SemanticRuleEditorPage
-                    mode="edit"
-                    principalContext={principalContext}
-                  />
                 </RequireCapabilities>
               }
             />

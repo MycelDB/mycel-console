@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
-  Button,
   DomainLabel,
   EnumBadge,
   formatEnumLabel,
@@ -12,7 +11,6 @@ import {
   type MetricTone,
 } from "../../../components/typography";
 import type { AutomationInvocationSummaryInfo } from "../../../types/automations";
-import type { SemanticMaintenanceWorkItemInfo } from "../../../types/semanticMaintenance";
 
 export function ContextualIntelligenceLink({
   title,
@@ -42,69 +40,6 @@ export function ContextualIntelligenceLink({
       >
         Open Intelligence view
       </Link>
-    </div>
-  );
-}
-
-export function ConfirmMaintenanceActionDialog({
-  kind,
-  item,
-  loading,
-  onCancel,
-  onConfirm,
-}: {
-  kind: "retry" | "cancel";
-  item: SemanticMaintenanceWorkItemInfo;
-  loading: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  const isRetry = kind === "retry";
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4">
-      <div
-        className={`w-full max-w-lg rounded-xl border ${themeClasses.border.default} ${themeClasses.surface.elevated} p-6 shadow-xl`}
-      >
-        <Text
-          as="h3"
-          className={`font-semibold ${themeClasses.text.parts.primaryLight} ${themeClasses.text.parts.darkPrimary}`}
-        >
-          {isRetry
-            ? "Retry maintenance work item"
-            : "Cancel maintenance work item"}
-        </Text>
-        <Text intent="muted" size="sm" className="mt-2">
-          {isRetry
-            ? "Retry will make this item eligible for processing again."
-            : "Cancel will stop this queued item from being processed."}{" "}
-          Review the target before continuing.
-        </Text>
-        <div className="mt-4 rounded-lg bg-slate-100 p-3 text-sm dark:bg-slate-950/60">
-          <div>
-            <strong>Work item:</strong>{" "}
-            <ResourceIdText value={item.workItemId} />
-          </div>
-          <div>
-            <strong>Action:</strong> {formatEnumLabel(item.action)}
-          </div>
-          <div>
-            <strong>Status:</strong> {formatEnumLabel(item.status)}
-          </div>
-          <div>
-            <strong>Rule:</strong>{" "}
-            <ResourceIdText value={item.semanticRuleId} /> /{" "}
-            {item.embeddingBindingKey || "—"}
-          </div>
-        </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="secondary" onClick={onCancel} disabled={loading}>
-            Keep item unchanged
-          </Button>
-          <Button onClick={onConfirm} disabled={loading}>
-            {loading ? "Working…" : isRetry ? "Retry item" : "Cancel item"}
-          </Button>
-        </div>
-      </div>
     </div>
   );
 }

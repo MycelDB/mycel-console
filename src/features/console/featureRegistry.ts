@@ -203,21 +203,6 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
       "Redacted retrieval-storage inspection, guarded plans, and capability-gated operations.",
     order: 24,
   },
-  {
-    id: "semantic",
-    label: "Semantic Rules",
-    route: "/intelligence/semantic-rules",
-    navGroup: "intelligence",
-    requirements: [
-      { capability: "semantic.search" },
-      { capability: "space.read" },
-      { capability: "domain.read" },
-    ],
-    fallback: "hide",
-    description:
-      "Semantic generation rules, index health, maintenance, and token usage.",
-    order: 30,
-  },
 ];
 
 export function featuresWithAvailability(

@@ -89,7 +89,7 @@ export function VectorStoresPage({
       />
       <div>
         <Text as="h2" className="text-lg font-semibold">Transitional vector-store catalog</Text>
-        <Text intent="muted" size="sm">Existing semantic search remains on this transitional stack until the qualified Phase 5 replacement path is available.</Text>
+        <Text intent="muted" size="sm">Embedding sets are authoritative inputs for replacement retrieval and managed generation workflows.</Text>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <SummaryCard label="Vector stores" value={totals.total} />

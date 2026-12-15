@@ -30,7 +30,6 @@ const categoryOptions = [
   "domain",
   "backup",
   "cluster",
-  "semantic",
   "automation",
   "external",
 ];

@@ -158,56 +158,27 @@ import type {
 import type { ListDomainsInput, ListDomainsResponse } from "../types/domains";
 import type {
   ApplyInferencePackageResponse,
-  CreateCredentialGrantInput,
-  CreateCredentialInput,
-  CreateInferencePolicyInput,
-  CreateInferenceProfileInput,
   CreatePhase3CredentialInput,
-  CredentialGrantActionInput,
-  CredentialGrantResponse,
-  CredentialResponse,
-  CredentialStatusInput,
-  DeleteCredentialGrantResponse,
-  DeleteCredentialInput,
   DeletePhase3CredentialInput,
   DeletePhase3CredentialResponse,
-  DeleteCredentialResponse,
-  DeleteInferencePolicyResponse,
   InferencePackageDocument,
-  InferencePolicyActionInput,
-  InferencePolicyResponse,
-  InferenceProfileActionInput,
-  InferenceProfileResponse,
-  ListCredentialGrantsInput,
-  ListCredentialGrantsResponse,
-  ListCredentialsInput,
-  ListCredentialsResponse,
   ListInferencePackagesInput,
   ListInferencePackagesResponse,
   ListManagedInferenceAttemptsInput,
   ListManagedInferenceAttemptsResponse,
-  Phase3ControlPlaneInput,
-  Phase3ControlPlaneResponse,
-  Phase3CredentialSummary,
-  ListInferencePoliciesInput,
-  ListInferencePoliciesResponse,
-  ListInferenceProfilesInput,
-  ListInferenceProfilesResponse,
   ListModelEndpointCapabilitiesInput,
   ListModelEndpointCapabilitiesResponse,
   ListModelEndpointsInput,
   ListModelEndpointsResponse,
   ListModelsInput,
   ListModelsResponse,
-  ListUsageEventsInput,
-  ListUsageEventsResponse,
   ListVectorStoresInput,
   ListVectorStoresResponse,
-  RotateCredentialInput,
+  Phase3ControlPlaneInput,
+  Phase3ControlPlaneResponse,
+  Phase3CredentialSummary,
   RotatePhase3CredentialInput,
   SetPhase3CredentialStatusInput,
-  SummarizeUsageInput,
-  SummarizeUsageResponse,
 } from "../types/inference";
 import type {
   CreateManagedInferenceAuthorizationPolicyInput,
@@ -314,50 +285,6 @@ import type {
   SchemaDraftInput,
   ValidateDomainSchemaResponse,
 } from "../types/schemas";
-import type {
-  LexicalIndexScopeInput,
-  LexicalIndexStatus,
-  LexicalSearchInput,
-  LexicalSearchResponse,
-  RebuildLexicalIndexInput,
-  RebuildLexicalIndexResponse,
-} from "../types/lexical";
-import type {
-  CreateSemanticRuleInput,
-  CreateSemanticRuleResponse,
-  DeleteSemanticRuleInput,
-  DeleteSemanticRuleResponse,
-  GetSemanticRuleInput,
-  GetSemanticRuleResponse,
-  ListSemanticRulesInput,
-  ListSemanticRulesResponse,
-  SemanticSearchInput,
-  SemanticSearchResponse,
-  SetSemanticRuleEnabledInput,
-  SetSemanticRuleEnabledResponse,
-  UpdateSemanticRuleInput,
-  UpdateSemanticRuleResponse,
-  ValidateSemanticRuleInput,
-  ValidateSemanticRuleResponse,
-} from "../types/semantic";
-import type {
-  AnalyzeSemanticDirtyWorkInput,
-  AnalyzeSemanticDirtyWorkResponse,
-  BackfillSemanticRuleInput,
-  BackfillSemanticRuleResponse,
-  GetSemanticMaintenanceStatusInput,
-  GetSemanticReliabilityStatusInput,
-  GetSemanticReliabilityStatusResponse,
-  ListSemanticMaintenanceWorkInput,
-  ListSemanticMaintenanceWorkResponse,
-  ProcessSemanticDirtyWorkInput,
-  ProcessSemanticDirtyWorkResponse,
-  RebuildSemanticRuleInput,
-  RebuildSemanticRuleResponse,
-  SemanticMaintenanceStatusInfo,
-  SemanticMaintenanceWorkActionInput,
-  SemanticMaintenanceWorkItemInfo,
-} from "../types/semanticMaintenance";
 import type {
   CreateSpaceInput,
   CreateSpaceResponse,
@@ -1147,173 +1074,6 @@ export async function disableGraphAutomationBinding(
   );
 }
 
-export async function listSemanticRules(
-  input: ListSemanticRulesInput,
-): Promise<ListSemanticRulesResponse> {
-  return invoke<ListSemanticRulesResponse>("admin_list_semantic_rules", {
-    input,
-  });
-}
-
-export async function getSemanticRule(
-  input: GetSemanticRuleInput,
-): Promise<GetSemanticRuleResponse> {
-  return invoke<GetSemanticRuleResponse>("admin_get_semantic_rule", { input });
-}
-
-export async function validateSemanticRule(
-  input: ValidateSemanticRuleInput,
-): Promise<ValidateSemanticRuleResponse> {
-  return invoke<ValidateSemanticRuleResponse>("admin_validate_semantic_rule", {
-    input,
-  });
-}
-
-export async function createSemanticRule(
-  input: CreateSemanticRuleInput,
-): Promise<CreateSemanticRuleResponse> {
-  return invoke<CreateSemanticRuleResponse>("admin_create_semantic_rule", {
-    input,
-  });
-}
-
-export async function updateSemanticRule(
-  input: UpdateSemanticRuleInput,
-): Promise<UpdateSemanticRuleResponse> {
-  return invoke<UpdateSemanticRuleResponse>("admin_update_semantic_rule", {
-    input,
-  });
-}
-
-export async function setSemanticRuleEnabled(
-  input: SetSemanticRuleEnabledInput,
-): Promise<SetSemanticRuleEnabledResponse> {
-  return invoke<SetSemanticRuleEnabledResponse>(
-    "admin_set_semantic_rule_enabled",
-    { input },
-  );
-}
-
-export async function deleteSemanticRule(
-  input: DeleteSemanticRuleInput,
-): Promise<DeleteSemanticRuleResponse> {
-  return invoke<DeleteSemanticRuleResponse>("admin_delete_semantic_rule", {
-    input,
-  });
-}
-
-export async function semanticSearch(
-  input: SemanticSearchInput,
-): Promise<SemanticSearchResponse> {
-  return invoke<SemanticSearchResponse>("client_semantic_search", { input });
-}
-
-export async function lexicalSearch(
-  input: LexicalSearchInput,
-): Promise<LexicalSearchResponse> {
-  return invoke<LexicalSearchResponse>("client_lexical_search", { input });
-}
-
-export async function getLexicalIndexStatus(
-  input: LexicalIndexScopeInput,
-): Promise<LexicalIndexStatus> {
-  return invoke<LexicalIndexStatus>("client_get_lexical_index_status", {
-    input,
-  });
-}
-
-export async function rebuildLexicalIndex(
-  input: RebuildLexicalIndexInput,
-): Promise<RebuildLexicalIndexResponse> {
-  return invoke<RebuildLexicalIndexResponse>("admin_rebuild_lexical_index", {
-    input,
-  });
-}
-
-export async function getSemanticMaintenanceStatus(
-  input: GetSemanticMaintenanceStatusInput,
-): Promise<SemanticMaintenanceStatusInfo> {
-  return invoke<SemanticMaintenanceStatusInfo>(
-    "admin_get_semantic_maintenance_status",
-    { input },
-  );
-}
-
-export async function getSemanticReliabilityStatus(
-  input: GetSemanticReliabilityStatusInput,
-): Promise<GetSemanticReliabilityStatusResponse> {
-  return invoke<GetSemanticReliabilityStatusResponse>(
-    "admin_get_semantic_reliability_status",
-    { input },
-  );
-}
-
-export async function rebuildSemanticRule(
-  input: RebuildSemanticRuleInput,
-): Promise<RebuildSemanticRuleResponse> {
-  try {
-    return await invoke<RebuildSemanticRuleResponse>(
-      "admin_rebuild_semantic_rule",
-      { input },
-    );
-  } catch (err) {
-    throw normalizeAppError(err, "Failed to rebuild semantic rule");
-  }
-}
-
-export async function listSemanticMaintenanceWork(
-  input: ListSemanticMaintenanceWorkInput,
-): Promise<ListSemanticMaintenanceWorkResponse> {
-  return invoke<ListSemanticMaintenanceWorkResponse>(
-    "admin_list_semantic_maintenance_work",
-    { input },
-  );
-}
-
-export async function analyzeSemanticDirtyWork(
-  input: AnalyzeSemanticDirtyWorkInput,
-): Promise<AnalyzeSemanticDirtyWorkResponse> {
-  return invoke<AnalyzeSemanticDirtyWorkResponse>(
-    "admin_analyze_semantic_dirty_work",
-    { input },
-  );
-}
-
-export async function processSemanticDirtyWork(
-  input: ProcessSemanticDirtyWorkInput,
-): Promise<ProcessSemanticDirtyWorkResponse> {
-  return invoke<ProcessSemanticDirtyWorkResponse>(
-    "admin_process_semantic_dirty_work",
-    { input },
-  );
-}
-
-export async function backfillSemanticRule(
-  input: BackfillSemanticRuleInput,
-): Promise<BackfillSemanticRuleResponse> {
-  return invoke<BackfillSemanticRuleResponse>("admin_backfill_semantic_rule", {
-    input,
-  });
-}
-
-export async function retrySemanticMaintenanceWork(
-  input: SemanticMaintenanceWorkActionInput,
-): Promise<SemanticMaintenanceWorkItemInfo> {
-  return invoke<SemanticMaintenanceWorkItemInfo>(
-    "admin_retry_semantic_maintenance_work",
-    { input },
-  );
-}
-
-export async function cancelSemanticMaintenanceWork(
-  input: SemanticMaintenanceWorkActionInput,
-): Promise<SemanticMaintenanceWorkItemInfo> {
-  return invoke<SemanticMaintenanceWorkItemInfo>(
-    "admin_cancel_semantic_maintenance_work",
-    { input },
-  );
-}
-
 export async function createPrincipal(
   input: CreatePrincipalInput,
 ): Promise<PrincipalInfo> {
@@ -1545,150 +1305,6 @@ export async function applyInferencePackage(
 ): Promise<ApplyInferencePackageResponse> {
   return invoke<ApplyInferencePackageResponse>(
     "admin_apply_inference_package",
-    { input },
-  );
-}
-
-export async function listInferenceProfiles(
-  input: ListInferenceProfilesInput = {},
-): Promise<ListInferenceProfilesResponse> {
-  return invoke<ListInferenceProfilesResponse>(
-    "admin_list_inference_profiles",
-    { input },
-  );
-}
-
-export async function createInferenceProfile(
-  input: CreateInferenceProfileInput,
-): Promise<InferenceProfileResponse> {
-  return invoke<InferenceProfileResponse>("admin_create_inference_profile", {
-    input,
-  });
-}
-
-export async function setInferenceProfileEnabled(
-  input: InferenceProfileActionInput,
-): Promise<InferenceProfileResponse> {
-  return invoke<InferenceProfileResponse>(
-    "admin_set_inference_profile_enabled",
-    { input },
-  );
-}
-
-export async function deleteInferenceProfile(
-  input: InferenceProfileActionInput,
-): Promise<Record<string, string>> {
-  return invoke<Record<string, string>>("admin_delete_inference_profile", {
-    input,
-  });
-}
-
-export async function listInferenceCredentials(
-  input: ListCredentialsInput = {},
-): Promise<ListCredentialsResponse> {
-  return invoke<ListCredentialsResponse>("admin_list_inference_credentials", {
-    input,
-  });
-}
-
-export async function createInferenceCredential(
-  input: CreateCredentialInput,
-): Promise<CredentialResponse> {
-  return invoke<CredentialResponse>("admin_create_inference_credential", {
-    input,
-  });
-}
-
-export async function setInferenceCredentialStatus(
-  input: CredentialStatusInput,
-): Promise<CredentialResponse> {
-  return invoke<CredentialResponse>("admin_set_inference_credential_status", {
-    input,
-  });
-}
-
-export async function rotateInferenceCredential(
-  input: RotateCredentialInput,
-): Promise<CredentialResponse> {
-  return invoke<CredentialResponse>("admin_rotate_inference_credential", {
-    input,
-  });
-}
-
-export async function deleteInferenceCredential(
-  input: DeleteCredentialInput,
-): Promise<DeleteCredentialResponse> {
-  return invoke<DeleteCredentialResponse>("admin_delete_inference_credential", {
-    input,
-  });
-}
-
-export async function listInferenceCredentialGrants(
-  input: ListCredentialGrantsInput,
-): Promise<ListCredentialGrantsResponse> {
-  return invoke<ListCredentialGrantsResponse>(
-    "admin_list_inference_credential_grants",
-    { input },
-  );
-}
-
-export async function createInferenceCredentialGrant(
-  input: CreateCredentialGrantInput,
-): Promise<CredentialGrantResponse> {
-  return invoke<CredentialGrantResponse>(
-    "admin_create_inference_credential_grant",
-    { input },
-  );
-}
-
-export async function expireInferenceCredentialGrant(
-  input: CredentialGrantActionInput,
-): Promise<CredentialGrantResponse> {
-  return invoke<CredentialGrantResponse>(
-    "admin_expire_inference_credential_grant",
-    { input },
-  );
-}
-
-export async function deleteInferenceCredentialGrant(
-  input: CredentialGrantActionInput,
-): Promise<DeleteCredentialGrantResponse> {
-  return invoke<DeleteCredentialGrantResponse>(
-    "admin_delete_inference_credential_grant",
-    { input },
-  );
-}
-
-export async function listInferencePolicies(
-  input: ListInferencePoliciesInput,
-): Promise<ListInferencePoliciesResponse> {
-  return invoke<ListInferencePoliciesResponse>(
-    "admin_list_inference_policies",
-    { input },
-  );
-}
-
-export async function createInferencePolicy(
-  input: CreateInferencePolicyInput,
-): Promise<InferencePolicyResponse> {
-  return invoke<InferencePolicyResponse>("admin_create_inference_policy", {
-    input,
-  });
-}
-
-export async function expireInferencePolicy(
-  input: InferencePolicyActionInput,
-): Promise<InferencePolicyResponse> {
-  return invoke<InferencePolicyResponse>("admin_expire_inference_policy", {
-    input,
-  });
-}
-
-export async function deleteInferencePolicy(
-  input: InferencePolicyActionInput,
-): Promise<DeleteInferencePolicyResponse> {
-  return invoke<DeleteInferencePolicyResponse>(
-    "admin_delete_inference_policy",
     { input },
   );
 }
@@ -2193,22 +1809,6 @@ export async function deletePhase3Credential(
       input,
     },
   );
-}
-
-export async function listInferenceUsageEvents(
-  input: ListUsageEventsInput,
-): Promise<ListUsageEventsResponse> {
-  return invoke<ListUsageEventsResponse>("admin_list_inference_usage_events", {
-    input,
-  });
-}
-
-export async function summarizeInferenceUsage(
-  input: SummarizeUsageInput,
-): Promise<SummarizeUsageResponse> {
-  return invoke<SummarizeUsageResponse>("admin_summarize_inference_usage", {
-    input,
-  });
 }
 
 export async function listIndexes(

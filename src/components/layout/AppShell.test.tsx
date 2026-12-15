@@ -171,34 +171,10 @@ jest.mock("../../services/adminService", () => ({
   listPrincipalSessions: jest
     .fn()
     .mockResolvedValue({ sessions: [], nextPageToken: "" }),
-  cancelSemanticMaintenanceWork: jest.fn().mockResolvedValue({}),
-  getSemanticMaintenanceStatus: jest.fn().mockResolvedValue({
-    enabled: true,
-    degraded: false,
-    degradedReason: "",
-    queueDepthPending: 0,
-    queueDepthRunning: 0,
-    queueDepthFailedRetryable: 0,
-    queueDepthFailedPermanent: 0,
-    oldestPendingAgeSeconds: 0,
-    lastDirtyEventAt: "",
-    lastAnalyzedAt: "",
-    lastWorkerSuccessAt: "",
-    lastWorkerErrorAt: "",
-    throttleState: "",
-    analyzerRuns: 0,
-    workerRuns: 0,
-  }),
-  listSemanticMaintenanceWork: jest.fn().mockResolvedValue({ items: [] }),
-  listSemanticRules: jest
+  listManagedInferenceProfiles: jest.fn().mockResolvedValue([]),
+  listManagedInferenceAttempts: jest
     .fn()
-    .mockResolvedValue({ rules: [], nextPageToken: "" }),
-  listInferenceProfiles: jest.fn().mockResolvedValue({
-    inferenceProfiles: [],
-    nextPageToken: "",
-  }),
-  summarizeInferenceUsage: jest.fn().mockResolvedValue({ summaries: [] }),
-  retrySemanticMaintenanceWork: jest.fn().mockResolvedValue({}),
+    .mockResolvedValue({ attempts: [], nextPageToken: "" }),
   listSpaces: jest.fn().mockResolvedValue({ spaces: [], nextPageToken: "" }),
   listPrincipals: jest.fn().mockResolvedValue({
     principals: [
@@ -396,23 +372,13 @@ test("renders vector stores route", async () => {
   ).toBeInTheDocument();
 });
 
-test("renders Semantic Rules list and create routes", async () => {
+test("redirects removed semantic routes to the dashboard", async () => {
   renderShell("/intelligence/semantic-rules");
-  expect(
-    screen.getByRole("heading", { name: "Semantic Rules" }),
-  ).toBeInTheDocument();
-  expect(await screen.findByText("No semantic generation rules found.")).toBeInTheDocument();
-});
 
-test("does not redirect the retired Semantic route", async () => {
-  renderShell("/intelligence/semantic");
-
-  expect(
-    screen.queryByRole("heading", { name: "Semantic Rules" }),
-  ).not.toBeInTheDocument();
   expect(
     screen.getByText(/capability-oriented console for a mycel cluster/i),
   ).toBeInTheDocument();
+  expect(screen.queryByText(/semantic generation rules/i)).not.toBeInTheDocument();
 });
 
 test("invokes logout from persistent sidebar", async () => {

@@ -170,6 +170,7 @@ fn phase13_live_test_app() -> tauri::App<tauri::test::MockRuntime> {
             admin_inspect_retrieval_storage,
             admin_plan_retrieval_storage_action,
             admin_apply_retrieval_storage_action,
+            admin_get_retrieval_storage_operation,
         ])
         .build(tauri::test::mock_context(tauri::test::noop_assets()))
         .expect("build phase 13 live-contract test application")

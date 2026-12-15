@@ -47,6 +47,7 @@ type Props = {
   canManageEmbeddingTypes?: boolean;
   canManageAnalyzers?: boolean;
   canManageEmbeddingDefinitions?: boolean;
+  canManageRetrievalMaintenance?: boolean;
   canManageProfiles?: boolean;
   canManageBudgets?: boolean;
   canManageAuthorization?: boolean;
@@ -72,6 +73,7 @@ export function ManagedInferenceControlPlane({
   canManageEmbeddingTypes,
   canManageAnalyzers,
   canManageEmbeddingDefinitions,
+  canManageRetrievalMaintenance,
   canManageProfiles,
   canManageBudgets,
   canManageAuthorization,
@@ -480,6 +482,7 @@ export function ManagedInferenceControlPlane({
         <EmbeddingDefinitionLifecycleController
           scope={scope}
           canManage={canManageEmbeddingDefinitions}
+          canMaintain={canManageRetrievalMaintenance}
         />
       )}
       {canManageAnalyzers !== undefined && (

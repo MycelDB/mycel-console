@@ -2,13 +2,18 @@ use mycel_sdk::proto::client::v1::{
     create_blob_node_request, BeginTransactionRequest, Blob, CloseSessionRequest,
     CloseTransactionRequest, CommitTransactionRequest, CreateBlobNodeMetadata,
     CreateBlobNodeRequest, CreateEdgeRequest, Edge, EdgeCreate, ExecuteGqlRequest,
-    ExecuteGqlScriptRequest, ExecuteQueryRequest, GetNodeRequest, GraphPattern, GraphQuery, Node,
-    NodePattern, OpenSessionRequest, PathValue, QueryResult, QueryRow, ReturnProjection,
+    ExecuteGqlScriptRequest, ExecuteQueryRequest, ExplainGqlRequest, GetNodeRequest, GraphPattern,
+    GraphQuery, Node, NodePattern, OpenSessionRequest, PathValue, QueryDiagnostics,
+    QueryParameterValue, QueryResourceLimits, QueryResult, QueryRow, ReturnProjection,
     ReturnProjectionKind, TransactionMode,
 };
-use mycel_sdk::Config;
+use mycel_sdk::{
+    query::{query_parameter, query_vector_bytes_parameter, QueryResourceLimitOptions},
+    Config,
+};
 use prost_types::{value::Kind, ListValue, Struct, Value as ProstValue};
 use serde_json::{json, Map, Value};
+use std::{collections::HashMap, time::Duration};
 use tauri::State;
 
 use crate::commands::command_error::authenticated_rpc;
@@ -26,11 +31,51 @@ pub struct ClientQueryLoginInput {
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum QueryParameterInput {
+    Value {
+        value: Value,
+    },
+    Vector {
+        embedding_type_id: String,
+        vector_float32_le: Vec<u8>,
+    },
+}
+
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueryResourceLimitsInput {
+    pub maximum_retrieval_paths: Option<u64>,
+    pub maximum_term_expansions: Option<u64>,
+    pub maximum_postings_or_index_entries: Option<u64>,
+    pub maximum_candidates_examined: Option<u64>,
+    pub maximum_vectors_scored: Option<u64>,
+    pub maximum_graph_start_nodes: Option<u64>,
+    pub maximum_nodes_loaded: Option<u64>,
+    pub maximum_edges_loaded: Option<u64>,
+    pub maximum_adjacency_calls: Option<u64>,
+    pub maximum_intermediate_rows: Option<u64>,
+    pub maximum_output_rows: Option<u64>,
+    pub maximum_retained_memory_bytes: Option<u64>,
+    pub maximum_parallel_workers: Option<u32>,
+    pub maximum_traversal_depth: Option<u32>,
+    pub maximum_execution_millis: Option<u64>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExecuteGqlInput {
     pub space_id: String,
     pub domain_id: String,
     pub query: String,
+    #[serde(default)]
+    pub parameters: HashMap<String, QueryParameterInput>,
+    #[serde(default)]
+    pub resource_limits: Option<QueryResourceLimitsInput>,
     #[serde(default)]
     pub page_size: Option<i32>,
     #[serde(default)]
@@ -43,6 +88,27 @@ pub struct ExecuteGqlInput {
 #[serde(rename_all = "camelCase")]
 pub struct ExecuteGqlResponseInfo {
     pub result: Value,
+    pub diagnostics: Value,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplainGqlInput {
+    pub space_id: String,
+    pub domain_id: String,
+    pub query: String,
+    #[serde(default)]
+    pub parameters: HashMap<String, QueryParameterInput>,
+    #[serde(default)]
+    pub resource_limits: Option<QueryResourceLimitsInput>,
+    #[serde(default)]
+    pub read_write: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplainGqlResponseInfo {
+    pub diagnostics: Value,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -51,6 +117,10 @@ pub struct ExecuteGqlScriptInput {
     pub space_id: String,
     pub domain_id: String,
     pub script: String,
+    #[serde(default)]
+    pub parameters: HashMap<String, QueryParameterInput>,
+    #[serde(default)]
+    pub resource_limits: Option<QueryResourceLimitsInput>,
     #[serde(default)]
     pub page_size: Option<i32>,
     #[serde(default)]
@@ -109,6 +179,53 @@ pub struct CreateBlobAttachmentResponseInfo {
     pub node: Value,
     pub blob: Value,
     pub edge: Value,
+}
+
+fn query_parameters(
+    input: HashMap<String, QueryParameterInput>,
+) -> Result<HashMap<String, QueryParameterValue>, String> {
+    input
+        .into_iter()
+        .map(|(name, value)| {
+            let value = match value {
+                QueryParameterInput::Value { value } => query_parameter(prost_value(value)),
+                QueryParameterInput::Vector {
+                    embedding_type_id,
+                    vector_float32_le,
+                } => query_vector_bytes_parameter(embedding_type_id, vector_float32_le)
+                    .map_err(|error| error.to_string())?,
+            };
+            Ok((name, value))
+        })
+        .collect()
+}
+
+fn query_resource_limits(
+    input: Option<QueryResourceLimitsInput>,
+) -> Result<Option<QueryResourceLimits>, String> {
+    let Some(input) = input else {
+        return Ok(None);
+    };
+    QueryResourceLimitOptions {
+        maximum_retrieval_paths: input.maximum_retrieval_paths,
+        maximum_term_expansions: input.maximum_term_expansions,
+        maximum_postings_or_index_entries: input.maximum_postings_or_index_entries,
+        maximum_candidates_examined: input.maximum_candidates_examined,
+        maximum_vectors_scored: input.maximum_vectors_scored,
+        maximum_graph_start_nodes: input.maximum_graph_start_nodes,
+        maximum_nodes_loaded: input.maximum_nodes_loaded,
+        maximum_edges_loaded: input.maximum_edges_loaded,
+        maximum_adjacency_calls: input.maximum_adjacency_calls,
+        maximum_intermediate_rows: input.maximum_intermediate_rows,
+        maximum_output_rows: input.maximum_output_rows,
+        maximum_retained_memory_bytes: input.maximum_retained_memory_bytes,
+        maximum_parallel_workers: input.maximum_parallel_workers,
+        maximum_traversal_depth: input.maximum_traversal_depth,
+        maximum_execution_time: input.maximum_execution_millis.map(Duration::from_millis),
+    }
+    .into_proto()
+    .map(Some)
+    .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -196,10 +313,103 @@ pub async fn admin_console_execute_gql(
     execute_gql_with_client(&mut session._data_client, input).await
 }
 
+#[tauri::command]
+pub async fn admin_console_explain_gql(
+    input: ExplainGqlInput,
+    state: State<'_, AppState>,
+) -> Result<ExplainGqlResponseInfo, String> {
+    if input.space_id.trim().is_empty() || input.domain_id.trim().is_empty() {
+        return Err("Space and domain are required".to_string());
+    }
+    if input.query.trim().is_empty() {
+        return Err("Query is required".to_string());
+    }
+    let mut query_guard = state.client_query.write().await;
+    if let Some(session) = query_guard.as_mut() {
+        return explain_gql_with_client(&mut session._client, input).await;
+    }
+    drop(query_guard);
+    let mut admin_guard = state.admin.write().await;
+    let session = admin_guard
+        .as_mut()
+        .ok_or_else(|| "Not authenticated".to_string())?;
+    explain_gql_with_client(&mut session._data_client, input).await
+}
+
+async fn explain_gql_with_client(
+    client: &mut mycel_sdk::Client,
+    input: ExplainGqlInput,
+) -> Result<ExplainGqlResponseInfo, String> {
+    let parameters = query_parameters(input.parameters)?;
+    let resource_limits = query_resource_limits(input.resource_limits)?;
+    let graph_session = authenticated_rpc!(
+        client,
+        session.open_session(OpenSessionRequest {
+            space_id: input.space_id,
+            domain_id: input.domain_id,
+            requested_idle_timeout: None,
+        })
+    )
+    .map_err(|err| err.to_string())?
+    .into_inner()
+    .session
+    .ok_or_else(|| "OpenSession returned no session".to_string())?;
+    let tx = authenticated_rpc!(
+        client,
+        transaction.begin_transaction(BeginTransactionRequest {
+            session_id: graph_session.session_id.clone(),
+            mode: if input.read_write {
+                TransactionMode::ReadWrite as i32
+            } else {
+                TransactionMode::ReadOnly as i32
+            },
+            operation_id: String::new(),
+            read_context: None,
+        })
+    )
+    .map_err(|err| err.to_string())?
+    .into_inner()
+    .transaction
+    .ok_or_else(|| "BeginTransaction returned no transaction".to_string())?;
+    let response = authenticated_rpc!(
+        client,
+        query.explain_gql(ExplainGqlRequest {
+            transaction_id: tx.transaction_id.clone(),
+            query: input.query,
+            params: parameters,
+            read_options: None,
+            resource_limits,
+        })
+    )
+    .map_err(|err| err.to_string())?
+    .into_inner();
+    let _ = authenticated_rpc!(
+        client,
+        transaction.close_transaction(CloseTransactionRequest {
+            transaction_id: tx.transaction_id,
+        })
+    );
+    let _ = authenticated_rpc!(
+        client,
+        session.close_session(CloseSessionRequest {
+            session_id: graph_session.session_id,
+        })
+    );
+    Ok(ExplainGqlResponseInfo {
+        diagnostics: response
+            .diagnostics
+            .as_ref()
+            .map(query_diagnostics_json)
+            .unwrap_or(Value::Null),
+    })
+}
+
 async fn execute_gql_with_client(
     client: &mut mycel_sdk::Client,
     input: ExecuteGqlInput,
 ) -> Result<ExecuteGqlResponseInfo, String> {
+    let parameters = query_parameters(input.parameters)?;
+    let resource_limits = query_resource_limits(input.resource_limits)?;
     let graph_session = authenticated_rpc!(
         client,
         session.open_session(OpenSessionRequest {
@@ -235,10 +445,11 @@ async fn execute_gql_with_client(
         query.execute_gql(ExecuteGqlRequest {
             transaction_id: tx.transaction_id.clone(),
             query: input.query,
-            params: Default::default(),
+            params: parameters,
             page_size: input.page_size.unwrap_or(100),
             page_token: input.page_token.unwrap_or_default(),
             read_options: None,
+            resource_limits,
         })
     )
     .map_err(|err| err.to_string())?
@@ -276,6 +487,11 @@ async fn execute_gql_with_client(
             .as_ref()
             .map(query_result_json)
             .unwrap_or(Value::Null),
+        diagnostics: response
+            .diagnostics
+            .as_ref()
+            .map(query_diagnostics_json)
+            .unwrap_or(Value::Null),
     })
 }
 
@@ -308,6 +524,8 @@ async fn execute_gql_script_with_client(
     client: &mut mycel_sdk::Client,
     input: ExecuteGqlScriptInput,
 ) -> Result<ExecuteGqlScriptResponseInfo, String> {
+    let parameters = query_parameters(input.parameters)?;
+    let resource_limits = query_resource_limits(input.resource_limits)?;
     let graph_session = authenticated_rpc!(
         client,
         session.open_session(OpenSessionRequest {
@@ -342,10 +560,11 @@ async fn execute_gql_script_with_client(
         query.execute_gql_script(ExecuteGqlScriptRequest {
             transaction_id: tx.transaction_id.clone(),
             script: input.script,
-            params: Default::default(),
+            params: parameters,
             stop_on_error: input.stop_on_error,
             page_size: input.page_size.unwrap_or(100),
             read_options: None,
+            resource_limits,
         })
     )
     .map_err(|err| err.to_string())?
@@ -637,6 +856,7 @@ async fn execute_graph_query_with_client(
             page_size: input.page_size.unwrap_or(100),
             page_token: input.page_token.unwrap_or_default(),
             read_options: None,
+            resource_limits: None,
         })
     )
     .map_err(|err| err.to_string())?
@@ -698,12 +918,96 @@ fn query_row_json(row: &QueryRow) -> Value {
             Some(mycel_sdk::proto::client::v1::query_value::Value::Tree(tree)) => {
                 fields.insert(name.clone(), json!({ "tree": format!("{tree:?}") }));
             }
+            Some(mycel_sdk::proto::client::v1::query_value::Value::Score(score)) => {
+                fields.insert(name.clone(), json!({ "score": score.value }));
+            }
+            Some(mycel_sdk::proto::client::v1::query_value::Value::Rank(rank)) => {
+                fields.insert(name.clone(), json!({ "rank": rank.value }));
+            }
+            Some(mycel_sdk::proto::client::v1::query_value::Value::Evidence(evidence)) => {
+                fields.insert(
+                    name.clone(),
+                    json!({ "evidence": retrieval_evidence_json(evidence) }),
+                );
+            }
             None => {
                 fields.insert(name.clone(), Value::Null);
             }
         }
     }
     Value::Object(fields)
+}
+
+fn retrieval_evidence_json(
+    evidence: &mycel_sdk::proto::client::v1::QueryRetrievalEvidence,
+) -> Value {
+    let detail = match &evidence.evidence {
+        Some(mycel_sdk::proto::client::v1::query_retrieval_evidence::Evidence::Vector(value)) => {
+            json!({
+                "vector": {
+                    "embeddingId": value.embedding_id,
+                    "embeddingSetId": value.embedding_set_id,
+                    "embeddingDefinitionVersionId": value.embedding_definition_version_id,
+                    "indexId": value.index_id,
+                    "indexVersionId": value.index_version_id,
+                    "indexGenerationId": value.index_generation_id,
+                    "metric": value.metric,
+                    "rawMetricValue": value.raw_metric_value,
+                    "rawMetricOrientation": value.raw_metric_orientation,
+                }
+            })
+        }
+        Some(mycel_sdk::proto::client::v1::query_retrieval_evidence::Evidence::Lexical(value)) => {
+            json!({
+                "lexical": {
+                    "lexicalDocumentId": value.lexical_document_id,
+                    "projectionId": value.projection_id,
+                    "indexId": value.index_id,
+                    "indexVersionId": value.index_version_id,
+                    "indexGenerationId": value.index_generation_id,
+                    "rankingAlgorithm": value.ranking_algorithm,
+                    "matchedLexicalFieldIds": value.matched_lexical_field_ids,
+                }
+            })
+        }
+        None => Value::Null,
+    };
+    json!({ "pathId": evidence.path_id, "kind": evidence.kind, "detail": detail })
+}
+
+fn query_diagnostics_json(diagnostics: &QueryDiagnostics) -> Value {
+    json!({
+        "plan": diagnostics.plan,
+        "planner": diagnostics.planner,
+        "plannerVersion": diagnostics.planner_version,
+        "planKind": diagnostics.plan_kind,
+        "indexes": diagnostics.indexes,
+        "fullScan": diagnostics.full_scan,
+        "explainOnly": diagnostics.explain_only,
+        "executableInSelectedTransaction": diagnostics.executable_in_selected_transaction,
+        "gqlRetrievalExtensionVersion": diagnostics.gql_retrieval_extension_version,
+        "plannerResourcePolicyVersion": diagnostics.planner_resource_policy_version,
+        "resourceLimitEvidence": diagnostics.resource_limit_evidence.iter().map(|value| json!({
+            "resource": value.resource,
+            "callerLimit": value.caller_limit,
+            "effectiveLimit": value.effective_limit,
+            "used": value.used,
+            "exhausted": value.exhausted,
+            "exhaustionReason": value.exhaustion_reason,
+        })).collect::<Vec<_>>(),
+        "executionPreconditions": diagnostics.execution_preconditions.iter().map(|value| json!({
+            "code": value.code,
+            "description": value.description,
+            "satisfied": value.satisfied,
+        })).collect::<Vec<_>>(),
+        "planCacheStatistics": diagnostics.plan_cache_statistics.as_ref().map(|value| json!({
+            "hits": value.hits.to_string(),
+            "misses": value.misses.to_string(),
+            "evictions": value.evictions.to_string(),
+            "entries": value.entries.to_string(),
+            "retainedBytes": value.retained_bytes.to_string(),
+        })).unwrap_or(Value::Null),
+    })
 }
 
 fn path_json(path: &PathValue) -> Value {
@@ -878,5 +1182,46 @@ fn parse_return_projection(value: &Value) -> ReturnProjection {
         alias,
         output_name,
         kind: ReturnProjectionKind::Node as i32,
+    }
+}
+
+#[cfg(test)]
+mod phase9_query_tests {
+    use super::*;
+
+    #[test]
+    fn typed_query_parameters_and_limits_fail_closed() {
+        let vector = 1.25_f32.to_le_bytes().to_vec();
+        let parameters = query_parameters(HashMap::from([
+            (
+                "query".into(),
+                QueryParameterInput::Value {
+                    value: json!("raft recovery"),
+                },
+            ),
+            (
+                "vector".into(),
+                QueryParameterInput::Vector {
+                    embedding_type_id: "embedding-type-1".into(),
+                    vector_float32_le: vector.clone(),
+                },
+            ),
+        ]))
+        .unwrap();
+        assert!(matches!(
+            parameters["query"].value,
+            Some(mycel_sdk::proto::client::v1::query_parameter_value::Value::ScalarOrStructured(_))
+        ));
+        let Some(mycel_sdk::proto::client::v1::query_parameter_value::Value::TypedVector(value)) =
+            parameters["vector"].value.as_ref()
+        else {
+            panic!("expected typed vector")
+        };
+        assert_eq!(value.vector_float32_le, vector);
+        assert!(query_resource_limits(Some(QueryResourceLimitsInput {
+            maximum_candidates_examined: Some(0),
+            ..Default::default()
+        }))
+        .is_err());
     }
 }

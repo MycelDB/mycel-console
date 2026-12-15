@@ -33,9 +33,9 @@ if (JSON.stringify(actualManifestKeys) !== JSON.stringify(expectedManifestKeys))
 const expected = {
   consoleVersion: "0.26.0",
   consoleRelease: "v0.26.0",
-  consoleSource: "03b494e7fce76428292a56c8036f6a4e1a58f4c8",
+  consoleSource: "376f372ae10dfdc891646f825dd3a4a6c89148c7",
   rustSdkVersion: "0.26.0",
-  rustSdkSource: "f1ded3169da4ff73014fdaaa9355706c15a7b4d1",
+  rustSdkSource: "045e82281aef820debde308e83f73abb7a1b3706",
   apiLine: "0.26",
 };
 

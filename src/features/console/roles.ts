@@ -32,7 +32,7 @@ export const consoleRoleBundles: ConsoleRoleBundle[] = [
     id: "space-maintainer",
     label: "Space maintainer",
     description: "Can manage space/domain-level configuration, schemas, indexes, and automations in scoped spaces.",
-    exampleCapabilities: ["space.read", "domain.update", "graph.write", "semantic.search"],
+    exampleCapabilities: ["space.read", "domain.update", "index.manage", "retrieval.maintenance.manage"],
   },
   {
     id: "automation-author",
@@ -92,9 +92,6 @@ export function consoleRoleBundleIdForRole(role: string): ConsoleRoleId | undefi
     case "automation_admin":
     case "automation.admin":
       return "automation-author";
-    case "semantic_admin":
-    case "semantic.admin":
-      return "space-maintainer";
     case "inference_admin":
     case "inference.admin":
       return "inference-admin";

@@ -39,7 +39,6 @@ test("renders main navigation links", () => {
     "Access",
     "Embedding sets",
     "Automations",
-    "Semantic Rules",
     "Usage",
     "Backups",
   ]) {

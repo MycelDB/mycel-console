@@ -163,7 +163,7 @@ function EmbeddingModelsSection({
     <ModelSection
       id="embedding-models"
       title="Embedding models"
-      description="Models that produce fixed-size vectors for semantic indexing and search."
+      description="Models that produce fixed-size vectors for embedding generation and vector retrieval."
       count={models.length}
     >
       <table aria-label="Embedding models" className={tableClassName}>

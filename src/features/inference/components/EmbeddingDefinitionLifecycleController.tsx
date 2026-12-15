@@ -9,12 +9,18 @@ import {
 } from "../../../components/typography";
 import {
   createManagedEmbeddingDefinition as defaultCreateDefinition,
+  cancelRetrievalMaintenanceOperation as defaultCancelMaintenance,
   createManagedEmbeddingDefinitionVersion as defaultCreateVersion,
   deleteManagedEmbeddingDefinition as defaultDeleteDefinition,
+  getRetrievalMaintenanceOperation as defaultGetMaintenanceOperation,
   listManagedEmbeddingDefinitionUsage as defaultListUsage,
   listManagedEmbeddingDefinitionVersions as defaultListVersions,
   listManagedEmbeddingDefinitions as defaultListDefinitions,
+  listRetrievalMaintenanceOperations as defaultListMaintenanceOperations,
   manageEmbeddingDefinitionVersionLifecycle as defaultManageVersion,
+  retryRetrievalMaintenanceOperation as defaultRetryMaintenance,
+  startEmbeddingBackfill as defaultStartBackfill,
+  startManagedEmbeddingGeneration as defaultStartManagedGeneration,
 } from "../../../services/adminService";
 import { newIdentity, newUuid } from "../../../shared/lib/secureIdentity";
 import type {
@@ -33,6 +39,12 @@ import type {
   ManagedEmbeddingDefinitionVersionMutationResponse,
   ManagedEmbeddingDefinitionVersionsInput,
 } from "../../../types/embeddingDefinitions";
+import type {
+  CancelRetrievalMaintenanceInput,
+  ListRetrievalMaintenanceOperationsInput,
+  RetrievalGenerationInput,
+  RetrievalMaintenanceOperationInfo,
+} from "../../../types/indexes";
 
 type Scope = Readonly<{ spaceId: string; domainId: string }>;
 type VersionAction = ManagedEmbeddingDefinitionVersionActionInput["action"];
@@ -40,6 +52,7 @@ type VersionAction = ManagedEmbeddingDefinitionVersionActionInput["action"];
 type Props = {
   scope: Scope;
   canManage: boolean;
+  canMaintain?: boolean;
   listDefinitionsService?: (
     input: ListManagedEmbeddingDefinitionsInput,
   ) => Promise<ManagedEmbeddingDefinitionInfo[]>;
@@ -61,6 +74,24 @@ type Props = {
   listUsageService?: (
     input: ManagedEmbeddingDefinitionUsageInput,
   ) => Promise<EmbeddingDefinitionUsageInfo[]>;
+  startManagedGenerationService?: (
+    input: RetrievalGenerationInput,
+  ) => Promise<RetrievalMaintenanceOperationInfo>;
+  startBackfillService?: (
+    input: RetrievalGenerationInput,
+  ) => Promise<RetrievalMaintenanceOperationInfo>;
+  listMaintenanceOperationsService?: (
+    input: ListRetrievalMaintenanceOperationsInput,
+  ) => Promise<RetrievalMaintenanceOperationInfo[]>;
+  getMaintenanceOperationService?: (
+    input: CancelRetrievalMaintenanceInput,
+  ) => Promise<RetrievalMaintenanceOperationInfo>;
+  retryMaintenanceOperationService?: (
+    input: CancelRetrievalMaintenanceInput,
+  ) => Promise<RetrievalMaintenanceOperationInfo>;
+  cancelMaintenanceOperationService?: (
+    input: CancelRetrievalMaintenanceInput,
+  ) => Promise<RetrievalMaintenanceOperationInfo>;
 };
 
 const defaultBindings = JSON.stringify(
@@ -83,6 +114,7 @@ const defaultBindings = JSON.stringify(
 export function EmbeddingDefinitionLifecycleController({
   scope,
   canManage,
+  canMaintain = false,
   listDefinitionsService = defaultListDefinitions,
   createDefinitionService = defaultCreateDefinition,
   listVersionsService = defaultListVersions,
@@ -90,6 +122,12 @@ export function EmbeddingDefinitionLifecycleController({
   manageVersionService = defaultManageVersion,
   deleteDefinitionService = defaultDeleteDefinition,
   listUsageService = defaultListUsage,
+  startManagedGenerationService = defaultStartManagedGeneration,
+  startBackfillService = defaultStartBackfill,
+  listMaintenanceOperationsService = defaultListMaintenanceOperations,
+  getMaintenanceOperationService = defaultGetMaintenanceOperation,
+  retryMaintenanceOperationService = defaultRetryMaintenance,
+  cancelMaintenanceOperationService = defaultCancelMaintenance,
 }: Props) {
   const [resources, setResources] = useState<ManagedEmbeddingDefinitionInfo[]>([]);
   const [includeDeleted, setIncludeDeleted] = useState(false);
@@ -120,6 +158,13 @@ export function EmbeddingDefinitionLifecycleController({
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const [usageKey, setUsageKey] = useState("");
   const [usage, setUsage] = useState<Record<string, EmbeddingDefinitionUsageInfo[]>>({});
+  const [maintenanceOperations, setMaintenanceOperations] = useState<
+    RetrievalMaintenanceOperationInfo[]
+  >([]);
+  const [pendingGeneration, setPendingGeneration] = useState<{
+    version: ManagedEmbeddingDefinitionVersionInfo;
+    kind: "managed" | "backfill";
+  } | null>(null);
 
   const scopeReady = Boolean(scope.spaceId.trim() && scope.domainId.trim());
   const load = useCallback(async () => {
@@ -143,8 +188,47 @@ export function EmbeddingDefinitionLifecycleController({
     setExpandedDefinition("");
     setUsage({});
     setUsageKey("");
+    setMaintenanceOperations([]);
+    setPendingGeneration(null);
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const active = maintenanceOperations.filter(
+      (operation) => !terminalMaintenanceState(operation.state),
+    );
+    if (!scopeReady || active.length === 0) return;
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      void Promise.all(
+        active.map((operation) =>
+          getMaintenanceOperationService({
+            ...scope,
+            operationId: operation.operationId,
+          }),
+        ),
+      )
+        .then((updates) => {
+          if (cancelled) return;
+          const byID = new Map(
+            updates.map((operation) => [operation.operationId, operation]),
+          );
+          setMaintenanceOperations((current) =>
+            current.map(
+              (operation) => byID.get(operation.operationId) ?? operation,
+            ),
+          );
+        })
+        .catch((caught) => {
+          if (!cancelled)
+            setError(errorText(caught, "Failed to reconnect to generation operations"));
+        });
+    }, 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [getMaintenanceOperationService, maintenanceOperations, scope, scopeReady]);
 
   async function createDefinition() {
     setLoading(true);
@@ -323,6 +407,67 @@ export function EmbeddingDefinitionLifecycleController({
     }
   }
 
+  async function reloadMaintenanceOperations() {
+    if (!scopeReady || !canMaintain) return;
+    setLoading(true);
+    setError("");
+    try {
+      setMaintenanceOperations(await listMaintenanceOperationsService(scope));
+    } catch (caught) {
+      setError(errorText(caught, "Failed to reconnect to generation operations"));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function startGeneration() {
+    if (!pendingGeneration) return;
+    setLoading(true);
+    setError("");
+    setMessage("");
+    try {
+      const input = {
+        ...scope,
+        embeddingDefinitionVersionId:
+          pendingGeneration.version.embeddingDefinitionVersionId,
+        idempotencyKey: newIdentity(),
+      };
+      const operation =
+        pendingGeneration.kind === "managed"
+          ? await startManagedGenerationService(input)
+          : await startBackfillService(input);
+      setMaintenanceOperations((current) => upsertOperation(current, operation));
+      setMessage(
+        `${pendingGeneration.kind === "managed" ? "Managed generation" : "Embedding backfill"} operation ${operation.operationId} is ${formatEnumLabel(operation.state)}.`,
+      );
+      setPendingGeneration(null);
+    } catch (caught) {
+      setError(errorText(caught, "Failed to start embedding generation"));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateMaintenanceOperation(
+    operation: RetrievalMaintenanceOperationInfo,
+    action: "retry" | "cancel",
+  ) {
+    setLoading(true);
+    setError("");
+    try {
+      const input = { ...scope, operationId: operation.operationId };
+      const updated =
+        action === "retry"
+          ? await retryMaintenanceOperationService(input)
+          : await cancelMaintenanceOperationService(input);
+      setMaintenanceOperations((current) => upsertOperation(current, updated));
+    } catch (caught) {
+      setError(errorText(caught, `Failed to ${action} generation operation`));
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function toggleUsage(
     resource: ManagedEmbeddingDefinitionInfo,
     version?: ManagedEmbeddingDefinitionVersionInfo,
@@ -439,6 +584,21 @@ export function EmbeddingDefinitionLifecycleController({
         </div>
       )}
 
+      {pendingGeneration && canMaintain && (
+        <div className={`space-y-3 rounded-lg border ${themeClasses.border.default} p-4`}>
+          <Text className="font-medium">
+            Start {pendingGeneration.kind === "managed" ? "managed embedding generation" : "embedding backfill"}
+          </Text>
+          <Text intent="muted" size="sm">
+            Definition version {pendingGeneration.version.embeddingDefinitionVersionId}. Provider work runs asynchronously outside authoritative graph apply and may consume budget.
+          </Text>
+          <div className="flex gap-2">
+            <Button onClick={() => void startGeneration()} disabled={loading}>Confirm generation operation</Button>
+            <Button variant="secondary" onClick={() => setPendingGeneration(null)}>Cancel</Button>
+          </div>
+        </div>
+      )}
+
       {deleteTarget && canManage && (
         <div className={`space-y-3 rounded-lg border ${themeClasses.border.default} p-4`}>
           <Text className="font-medium">Delete embedding definition {deleteTarget.key}</Text>
@@ -499,6 +659,8 @@ export function EmbeddingDefinitionLifecycleController({
                               {canManage && version.lifecycle === "active" && <Button variant="secondary" onClick={() => openVersionAction(version, "deprecate")}>Deprecate</Button>}
                               {canManage && version.lifecycle === "deprecated" && <Button variant="secondary" onClick={() => openVersionAction(version, "reactivate")}>Reactivate</Button>}
                               {canManage && version.lifecycle === "deprecated" && <Button variant="secondary" onClick={() => openVersionAction(version, "retire")}>Retire</Button>}
+                              {canMaintain && (version.generationMode === "mycel_managed" || version.generationMode === "either") && <Button variant="secondary" onClick={() => setPendingGeneration({ version, kind: "managed" })}>Generate stored embeddings</Button>}
+                              {canMaintain && <Button variant="secondary" onClick={() => setPendingGeneration({ version, kind: "backfill" })}>Backfill embeddings</Button>}
                             </div>
                           </div>
                           {version.diagnostics.length > 0 && (
@@ -515,6 +677,36 @@ export function EmbeddingDefinitionLifecycleController({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {canMaintain && scopeReady && (
+        <div className={`space-y-3 rounded-lg border ${themeClasses.border.default} p-4`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <Text className="font-medium">Generation and reconciliation operations</Text>
+              <Text intent="muted" size="sm">Reconnect to retained daemon state, monitor asynchronous work, retry explicit failures, or cancel cancellable work.</Text>
+            </div>
+            <Button variant="secondary" onClick={() => void reloadMaintenanceOperations()} disabled={loading}>Reconnect operations</Button>
+          </div>
+          {maintenanceOperations.length === 0 ? (
+            <Text intent="muted" size="sm">No reconnected operations in this scope.</Text>
+          ) : (
+            <div className="space-y-2">
+              {maintenanceOperations.map((operation) => (
+                <div key={operation.operationId} className={`rounded-md border ${themeClasses.border.default} p-3`}>
+                  <div className="font-medium">{formatEnumLabel(operation.operationType)} · {formatEnumLabel(operation.state)}</div>
+                  <div className="font-mono text-xs">{operation.operationId}</div>
+                  <Text intent="muted" size="sm">{operation.resourceType}:{operation.resourceId}:{operation.versionId || "—"}</Text>
+                  {operation.terminalReason && <Alert>{operation.terminalReason}; retry {formatEnumLabel(operation.retryDisposition)}</Alert>}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {operation.cancellable && <Button variant="secondary" onClick={() => void updateMaintenanceOperation(operation, "cancel")} disabled={loading}>Cancel operation</Button>}
+                    {operation.state.toLowerCase().includes("failed") && <Button variant="secondary" onClick={() => void updateMaintenanceOperation(operation, "retry")} disabled={loading}>Retry operation</Button>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -557,6 +749,25 @@ function JsonEditor({ label, value, onChange, compact = false }: { label: string
       <textarea aria-label={label} className={`${compact ? "h-32" : "h-64"} w-full rounded-lg border ${themeClasses.border.input} ${themeClasses.surface.input} p-3 font-mono text-xs ${themeClasses.focus.ring}`} value={value} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
+}
+
+function terminalMaintenanceState(state: string): boolean {
+  const normalized = state.toLowerCase();
+  return (
+    normalized.includes("succeeded") ||
+    normalized.includes("failed") ||
+    normalized.includes("cancelled")
+  );
+}
+
+function upsertOperation(
+  operations: RetrievalMaintenanceOperationInfo[],
+  update: RetrievalMaintenanceOperationInfo,
+): RetrievalMaintenanceOperationInfo[] {
+  const next = operations.filter(
+    (operation) => operation.operationId !== update.operationId,
+  );
+  return [update, ...next];
 }
 
 function parseBindings(value: string): EmbeddingFieldBindingInput[] {

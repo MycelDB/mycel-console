@@ -5,6 +5,7 @@ import type {
   ManagedEmbeddingDefinitionVersionActionInput,
   ManagedEmbeddingDefinitionVersionInfo,
 } from "../../../types/embeddingDefinitions";
+import type { RetrievalGenerationInput } from "../../../types/indexes";
 import { EmbeddingDefinitionLifecycleController } from "./EmbeddingDefinitionLifecycleController";
 
 const scope = { spaceId: "space-1", domainId: "domain-1" };
@@ -113,6 +114,88 @@ test("creates typed dynamic-path bindings without a client etag or fingerprint",
   );
   expect("etag" in submitted).toBe(false);
   expect("embeddingTypeFingerprint" in submitted).toBe(false);
+});
+
+test("starts managed generation and reconnects retryable operations", async () => {
+  const managedVersion = { ...version, generationMode: "mycel_managed" as const };
+  const startManagedGenerationService = jest.fn(async (_input: RetrievalGenerationInput) => ({
+    operationId: "generation-operation-1",
+    operationType: "managed_generation",
+    state: "succeeded",
+    cancellable: false,
+    resourceType: "embedding_definition",
+    resourceId: managedVersion.embeddingDefinitionVersionId,
+    versionId: managedVersion.embeddingDefinitionVersionId,
+    terminalReason: "",
+    retryDisposition: "unspecified",
+    createTime: "1",
+    updateTime: "2",
+  }));
+  const retryMaintenanceOperationService = jest.fn(async (input) => ({
+    operationId: input.operationId,
+    operationType: "managed_generation",
+    state: "running",
+    cancellable: true,
+    resourceType: "embedding_definition",
+    resourceId: managedVersion.embeddingDefinitionVersionId,
+    versionId: managedVersion.embeddingDefinitionVersionId,
+    terminalReason: "",
+    retryDisposition: "unspecified",
+    createTime: "1",
+    updateTime: "3",
+  }));
+  render(
+    <EmbeddingDefinitionLifecycleController
+      scope={scope}
+      canManage
+      canMaintain
+      listDefinitionsService={async () => [definition]}
+      listVersionsService={async () => [managedVersion]}
+      startManagedGenerationService={startManagedGenerationService}
+      listMaintenanceOperationsService={async () => [
+        {
+          operationId: "failed-operation-1",
+          operationType: "managed_generation",
+          state: "failed",
+          cancellable: false,
+          resourceType: "embedding_definition",
+          resourceId: managedVersion.embeddingDefinitionVersionId,
+          versionId: managedVersion.embeddingDefinitionVersionId,
+          terminalReason: "DAEMON_RESTARTED",
+          retryDisposition: "operator_action",
+          createTime: "1",
+          updateTime: "2",
+        },
+      ]}
+      retryMaintenanceOperationService={retryMaintenanceOperationService}
+    />,
+  );
+
+  fireEvent.click(await screen.findByRole("button", { name: "Versions" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Generate stored embeddings" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Confirm generation operation" }),
+  );
+  await waitFor(() => expect(startManagedGenerationService).toHaveBeenCalledTimes(1));
+  expect(startManagedGenerationService.mock.calls[0][0]).toMatchObject({
+    ...scope,
+    embeddingDefinitionVersionId: managedVersion.embeddingDefinitionVersionId,
+  });
+  expect(startManagedGenerationService.mock.calls[0][0].idempotencyKey).toMatch(
+    /^[0-9a-f-]{36}$/,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Reconnect operations" }));
+  expect(await screen.findByText(/daemon_restarted/i)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Retry operation" }));
+  await waitFor(() =>
+    expect(retryMaintenanceOperationService).toHaveBeenCalledWith({
+      ...scope,
+      operationId: "failed-operation-1",
+    }),
+  );
 });
 
 test("renders exact claim and revision identities and confirms retirement", async () => {

@@ -567,7 +567,7 @@ function DeleteSpaceDialog({
             {space.name}
           </span>
           ? This is a destructive space lifecycle action and may remove
-          associated domains, graph data, semantic state, and access grants.
+          associated domains, graph data, derived retrieval state, and access grants.
         </Text>
         <label className={`mt-5 block text-sm font-medium ${themeClasses.text.parts.bodyLight} ${themeClasses.text.parts.darkStrong}`}>
           Type{" "}

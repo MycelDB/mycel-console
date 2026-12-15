@@ -524,18 +524,54 @@ export function IndexesPage({
                     {version.readiness}
                   </div>
                   <ResourceIdText value={version.indexVersionId} />
-                  <Text intent="muted">
-                    {version.metric} · {version.partitionMode} · algorithms{" "}
-                    {version.permittedAlgorithms.join(", ") || "none"} · activation
-                    revision {version.activationRevision || "not active"}
-                  </Text>
-                  {version.hnswMaximumConnections !== undefined ||
-                  version.hnswConstructionEffort !== undefined ? (
-                    <Text intent="muted">
-                      HNSW M {version.hnswMaximumConnections ?? "default"} ·
-                      efConstruction {version.hnswConstructionEffort ?? "default"}
-                    </Text>
-                  ) : null}
+                  {version.kind === "Lexical" ? (
+                    <>
+                      <Text intent="muted">
+                        Lexical{" "}
+                        {version.lexicalDefaultRanking?.algorithm || "default"} ·{" "}
+                        {version.lexicalProjections.length} projections ·{" "}
+                        {version.lexicalProjections.reduce(
+                          (count, projection) => count + projection.fields.length,
+                          0,
+                        )}{" "}
+                        fields · activation revision{" "}
+                        {version.activationRevision || "not active"}
+                      </Text>
+                      {version.lexicalProjections.map((projection) => (
+                        <Text
+                          key={projection.projectionId}
+                          className="break-all"
+                          intent="muted"
+                        >
+                          {projection.entityKind} projection{" "}
+                          {projection.projectionId}: {" "}
+                          {projection.fields
+                            .map(
+                              (field) =>
+                                `${field.lexicalFieldId} (${field.indexAnalyzerVersionId} / ${field.searchAnalyzerVersionId})`,
+                            )
+                            .join(", ") || "no fields"}
+                        </Text>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      <Text intent="muted">
+                        {version.metric} · {version.partitionMode} · algorithms{" "}
+                        {version.permittedAlgorithms.join(", ") || "none"} ·
+                        activation revision{" "}
+                        {version.activationRevision || "not active"}
+                      </Text>
+                      {version.hnswMaximumConnections !== undefined ||
+                      version.hnswConstructionEffort !== undefined ? (
+                        <Text intent="muted">
+                          HNSW M {version.hnswMaximumConnections ?? "default"} ·
+                          efConstruction{" "}
+                          {version.hnswConstructionEffort ?? "default"}
+                        </Text>
+                      ) : null}
+                    </>
+                  )}
                 </button>
                 {version.diagnostics.map((diagnostic) => (
                   <Alert

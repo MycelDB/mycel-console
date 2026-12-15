@@ -141,6 +141,8 @@ pub async fn admin_login(
     *state.admin.write().await = Some(session);
     state.schema_plans.write().await.clear();
     state.retrieval_pages.write().await.clear();
+    state.retrieval_storage_inspections.write().await.clear();
+    state.retrieval_storage_plans.write().await.clear();
 
     Ok(summary)
 }
@@ -152,6 +154,8 @@ pub async fn admin_logout(state: State<'_, AppState>) -> Result<(), String> {
     }
     state.schema_plans.write().await.clear();
     state.retrieval_pages.write().await.clear();
+    state.retrieval_storage_inspections.write().await.clear();
+    state.retrieval_storage_plans.write().await.clear();
     Ok(())
 }
 

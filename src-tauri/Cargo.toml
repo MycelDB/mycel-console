@@ -15,6 +15,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
+
 [dependencies]
 mycel-sdk = { version = "=0.26.0", path = "../../mycel-rust-sdk/crates/mycel-sdk" }
 prost = "0.13"

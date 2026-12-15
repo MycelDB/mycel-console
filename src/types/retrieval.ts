@@ -1,9 +1,52 @@
 import type { AppError } from "./auth";
 
-export type RetrievalQueryMode = "typedVector" | "naturalLanguage";
+export type RetrievalQueryMode = "typedVector" | "naturalLanguage" | "lexical";
+
+export type SearchProfileParameterInput =
+  | { kind: "scalar"; value: unknown }
+  | {
+      kind: "typedVector";
+      embeddingTypeId: string;
+      vectorComponents: number[];
+    };
+
+export type RetrievalExecutionLimitsInput = {
+  maximumCandidatesExamined?: string;
+  maximumVectorsScored?: string;
+  maximumGraphStartNodes?: string;
+  maximumNodesLoaded?: string;
+  maximumEdgesLoaded?: string;
+  maximumOutputRows?: string;
+  maximumRetainedMemoryBytes?: string;
+  maximumTraversalDepth?: number;
+  maximumExecutionMilliseconds?: number;
+};
+
+export type ExecuteSearchProfileInput = {
+  spaceId: string;
+  domainId: string;
+  searchProfileId: string;
+  searchProfileVersionId?: string;
+  parameters: Record<string, SearchProfileParameterInput>;
+  exactRevision?: string;
+  retrievalRequestId: string;
+  pageSize: number;
+  executionLimits?: RetrievalExecutionLimitsInput;
+};
+
+export type LexicalExpressionInput =
+  | { kind: "term"; value: string }
+  | { kind: "phrase"; value: string }
+  | { kind: "and"; children: LexicalExpressionInput[] }
+  | { kind: "or"; children: LexicalExpressionInput[] }
+  | { kind: "not"; child: LexicalExpressionInput }
+  | { kind: "field"; lexicalFieldId: string; child: LexicalExpressionInput }
+  | { kind: "keyword"; lexicalFieldId: string; value: string };
 export type RetrievalFreshnessPolicy = "currentOnly" | "allowStale";
 export type RetrievalCoveragePolicy =
-  "indexOnly" | "snapshotComplete" | "waitForIndex";
+  | "indexOnly"
+  | "snapshotComplete"
+  | "waitForIndex";
 export type RetrievalAccuracyPolicy = "exact" | "approximate" | "auto";
 export type RetrievalPartialResultPolicy = "disallow" | "allow";
 
@@ -13,6 +56,9 @@ export type RetrievalBudgetInput = {
   maximumFullFallbackPopulation?: string;
   maximumAuthoritativeVectorBytes?: string;
   maximumWorkingMemoryBytes?: string;
+  maximumQueryLocalLexicalDocuments?: string;
+  maximumLexicalSourceBytes?: string;
+  maximumLexicalFallbackDocuments?: string;
   maximumWaitMilliseconds?: number;
 };
 
@@ -23,8 +69,10 @@ export type ExecuteExactRetrievalInput = {
   queryText?: string;
   vectorComponents?: number[];
   embeddingTypeId?: string;
-  embeddingDefinitionVersionId: string;
+  embeddingDefinitionVersionId?: string;
   inferenceProfileVersionId?: string;
+  lexicalExpression?: LexicalExpressionInput;
+  projectionIds?: string[];
   indexId?: string;
   indexVersionId?: string;
   limit: number;
@@ -54,6 +102,29 @@ export type RetrievalResultInfo = {
   metric: string;
   rawMetricValue: number;
   rawMetricOrientation: string;
+  lexicalDocumentId: string;
+  projectionId: string;
+  rankingAlgorithm: string;
+  matchedLexicalFieldIds: string[];
+  pathEvidence: Array<{
+    pathId: string;
+    originalRank: number;
+    rawScore: number;
+    reciprocalRankContribution: number;
+    sourceEntityId: string;
+    graphEvidence: Array<{
+      traversalId: string;
+      role: string;
+      edgeTypeId: string;
+      depth: number;
+    }>;
+    degraded: boolean;
+  }>;
+  fusionEvidence?: {
+    algorithm: string;
+    reciprocalRankConstant: number;
+    contributingPathIds: string[];
+  };
 };
 
 export type RetrievalPathEvidenceInfo = {
@@ -90,14 +161,23 @@ export type RetrievalPageInfo = {
   vectorsScored: string;
   authoritativeVectorBytesRead: string;
   pendingRevisionsProcessed: string;
+  lexicalDocumentsAnalyzed: string;
+  lexicalSourceBytesRead: string;
+  postingsDecoded: string;
   retainedMemoryBytes: string;
   elapsedMilliseconds: string;
   hasMore: boolean;
   retrievalSessionId?: string;
+  searchProfileId: string;
+  searchProfileVersionId: string;
 };
 
 export type ContinueExactRetrievalInput = {
   retrievalSessionId: string;
+};
+
+export type ContinueSearchProfileInput = {
+  searchProfileSessionId: string;
 };
 
 export type ExplainExactRetrievalInput = ExecuteExactRetrievalInput;
@@ -124,6 +204,9 @@ export type ExplainRetrievalInfo = {
   resolvedInferenceProfileVersionId: string;
   providerInvocationRequiredAtExecution: boolean;
   executableInSelectedTransaction: boolean;
+  resolvedSearchProfileId: string;
+  resolvedSearchProfileVersionId: string;
+  resolvedSearchProfileStructuralFingerprintHex: string;
 };
 
 export type RetrievalFailure = AppError;

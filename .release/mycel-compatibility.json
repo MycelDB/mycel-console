@@ -2,7 +2,7 @@
   "schema_version": 1,
   "component": "mycel-console",
   "component_release": "v0.26.0",
-  "source_revision": "03b494e7fce76428292a56c8036f6a4e1a58f4c8",
+  "source_revision": "376f372ae10dfdc891646f825dd3a4a6c89148c7",
   "mycel_api_line": "0.26",
   "supported_daemon_api_lines": [
     "0.26"
@@ -37,5 +37,5 @@
       ]
     }
   ],
-  "published_at": "2026-11-27T01:00:38Z"
+  "published_at": "2026-12-14T18:19:04Z"
 }

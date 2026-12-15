@@ -27,7 +27,10 @@ export type PrincipalCapabilityState =
 export type FeatureFallback = "hide" | "disabled" | "readonly";
 
 export type FeatureAvailability =
-  "visible" | "disabled" | "readonly" | "hidden";
+  | "visible"
+  | "disabled"
+  | "readonly"
+  | "hidden";
 
 export type CapabilityEvaluation = {
   available: boolean;
@@ -166,6 +169,36 @@ export function capabilityNameSatisfies(
   )
     return true;
   if (
+    grantCapability === "embedding.type.manage" &&
+    requiredCapability === "embedding.type.read"
+  )
+    return true;
+  if (
+    grantCapability === "embedding.definition.manage" &&
+    requiredCapability === "embedding.definition.read"
+  )
+    return true;
+  if (
+    grantCapability === "analyzer.manage" &&
+    requiredCapability === "analyzer.read"
+  )
+    return true;
+  if (
+    grantCapability === "schema.manage" &&
+    requiredCapability === "schema.read"
+  )
+    return true;
+  if (
+    grantCapability === "inference.authorization.manage" &&
+    requiredCapability === "inference.authorization.read"
+  )
+    return true;
+  if (
+    grantCapability === "inference.budget.manage" &&
+    requiredCapability === "inference.budget.read"
+  )
+    return true;
+  if (
     grantCapability === "automation.manage" &&
     requiredCapability === "automation.read"
   )
@@ -173,11 +206,6 @@ export function capabilityNameSatisfies(
   if (
     grantCapability === "identity.principal.update" &&
     requiredCapability === "identity.principal.read"
-  )
-    return true;
-  if (
-    grantCapability === "semantic.manage" &&
-    requiredCapability === "semantic.search"
   )
     return true;
   if (
@@ -195,6 +223,16 @@ export function capabilityNameSatisfies(
   if (
     grantCapability === "retrieval.maintenance.manage" &&
     requiredCapability === "retrieval.maintenance.read"
+  )
+    return true;
+  if (
+    grantCapability === "search.profile.manage" &&
+    requiredCapability === "search.profile.read"
+  )
+    return true;
+  if (
+    grantCapability === "retrieval.storage.apply" &&
+    requiredCapability === "retrieval.storage.inspect"
   )
     return true;
   return false;
@@ -286,12 +324,57 @@ export function canonicalCapabilityName(capabilityName: string): string {
     case "CAPABILITY_DERIVED_DATA_SUBSCRIBE":
     case "derived.data.subscribe":
       return "derived.data.subscribe";
-    case "CAPABILITY_SEMANTIC_SEARCH":
-    case "semantic.search":
-      return "semantic.search";
-    case "CAPABILITY_SEMANTIC_MANAGE":
-    case "semantic.manage":
-      return "semantic.manage";
+    case "CAPABILITY_EMBEDDING_TYPE_READ":
+    case "embedding.type.read":
+      return "embedding.type.read";
+    case "CAPABILITY_EMBEDDING_TYPE_MANAGE":
+    case "embedding.type.manage":
+      return "embedding.type.manage";
+    case "CAPABILITY_EMBEDDING_DEFINITION_READ":
+    case "embedding.definition.read":
+      return "embedding.definition.read";
+    case "CAPABILITY_EMBEDDING_DEFINITION_MANAGE":
+    case "embedding.definition.manage":
+      return "embedding.definition.manage";
+    case "CAPABILITY_ANALYZER_READ":
+    case "analyzer.read":
+      return "analyzer.read";
+    case "CAPABILITY_ANALYZER_MANAGE":
+    case "analyzer.manage":
+      return "analyzer.manage";
+    case "CAPABILITY_SCHEMA_READ":
+    case "schema.read":
+      return "schema.read";
+    case "CAPABILITY_SCHEMA_MANAGE":
+    case "schema.manage":
+      return "schema.manage";
+    case "CAPABILITY_INDEX_READ":
+    case "index.read":
+      return "index.read";
+    case "CAPABILITY_INDEX_MANAGE":
+    case "index.manage":
+      return "index.manage";
+    case "CAPABILITY_RETRIEVAL_EXECUTE":
+    case "retrieval.execute":
+      return "retrieval.execute";
+    case "CAPABILITY_RETRIEVAL_EXPLAIN":
+    case "retrieval.explain":
+      return "retrieval.explain";
+    case "CAPABILITY_RETRIEVAL_MAINTENANCE_READ":
+    case "retrieval.maintenance.read":
+      return "retrieval.maintenance.read";
+    case "CAPABILITY_RETRIEVAL_MAINTENANCE_MANAGE":
+    case "retrieval.maintenance.manage":
+      return "retrieval.maintenance.manage";
+    case "CAPABILITY_SEARCH_PROFILE_READ":
+    case "search.profile.read":
+      return "search.profile.read";
+    case "CAPABILITY_SEARCH_PROFILE_MANAGE":
+    case "search.profile.manage":
+      return "search.profile.manage";
+    case "CAPABILITY_SEARCH_PROFILE_EXECUTE":
+    case "search.profile.execute":
+      return "search.profile.execute";
     case "CAPABILITY_AUTOMATION_MANAGE":
     case "automation.manage":
       return "automation.manage";
@@ -325,6 +408,15 @@ export function canonicalCapabilityName(capabilityName: string): string {
     case "CAPABILITY_INFERENCE_AUTHORIZATION_MANAGE":
     case "inference.authorization.manage":
       return "inference.authorization.manage";
+    case "CAPABILITY_INFERENCE_BUDGET_READ":
+    case "inference.budget.read":
+      return "inference.budget.read";
+    case "CAPABILITY_INFERENCE_BUDGET_MANAGE":
+    case "inference.budget.manage":
+      return "inference.budget.manage";
+    case "CAPABILITY_INFERENCE_ATTEMPT_READ":
+    case "inference.attempt.read":
+      return "inference.attempt.read";
     case "CAPABILITY_INFERENCE_GRANT_MANAGE":
     case "inference.grant.manage":
       return "inference.grant.manage";

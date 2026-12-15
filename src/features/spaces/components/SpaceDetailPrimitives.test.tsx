@@ -2,9 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import type { AutomationInvocationSummaryInfo } from "../../../types/automations";
-import type { SemanticMaintenanceWorkItemInfo } from "../../../types/semanticMaintenance";
 import {
-  ConfirmMaintenanceActionDialog,
   ContextualIntelligenceLink,
   DetailCard,
   DetailList,
@@ -20,60 +18,19 @@ test("ContextualIntelligenceLink renders copy and target route", () => {
   render(
     <MemoryRouter>
       <ContextualIntelligenceLink
-        title="Semantic rules"
-        description="Manage rules for this space."
-        to="/intelligence/semantic"
+        title="Automations"
+        description="Manage automations for this space."
+        to="/intelligence/automations"
       />
     </MemoryRouter>,
   );
 
   expect(
-    screen.getByRole("heading", { name: "Semantic rules" }),
+    screen.getByRole("heading", { name: "Automations" }),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("link", { name: "Open Intelligence view" }),
-  ).toHaveAttribute("href", "/intelligence/semantic");
-});
-
-test("ConfirmMaintenanceActionDialog renders retry/cancel variants and callbacks", async () => {
-  const user = userEvent.setup();
-  const onCancel = jest.fn();
-  const onConfirm = jest.fn();
-  const item = {
-    workItemId: "work_1",
-    action: "backfill",
-    status: "failed_retryable",
-    semanticRuleId: "rule_1",
-    embeddingBindingKey: "body",
-  } as SemanticMaintenanceWorkItemInfo;
-
-  const { rerender } = render(
-    <ConfirmMaintenanceActionDialog
-      kind="retry"
-      item={item}
-      loading={false}
-      onCancel={onCancel}
-      onConfirm={onConfirm}
-    />,
-  );
-
-  expect(
-    screen.getByRole("heading", { name: "Retry maintenance work item" }),
-  ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Retry item" }));
-  expect(onConfirm).toHaveBeenCalledTimes(1);
-
-  rerender(
-    <ConfirmMaintenanceActionDialog
-      kind="cancel"
-      item={item}
-      loading={false}
-      onCancel={onCancel}
-      onConfirm={onConfirm}
-    />,
-  );
-  await user.click(screen.getByRole("button", { name: "Keep item unchanged" }));
-  expect(onCancel).toHaveBeenCalledTimes(1);
+  ).toHaveAttribute("href", "/intelligence/automations");
 });
 
 test("Detail primitives and metric render labels and values", () => {

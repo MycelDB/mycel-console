@@ -5,7 +5,7 @@
 
 Desktop and web console UI for MycelDB daemon and cluster operations.
 
-Mycel Console is a React/Vite application packaged with Tauri. It connects to `myceld` through the Rust SDK and provides operator-facing views for authentication, spaces/domains, graph/query workflows, semantic/inference setup, usage accounting visibility, backups, activity, and raft/cluster reliability. Semantic generation rules use dedicated list, create, and edit pages; semantic-assisted queries remain in Search.
+Mycel Console is a React/Vite application packaged with Tauri. It connects to `myceld` through the Rust SDK and provides operator-facing views for authentication, spaces/domains, graph/query workflows, replacement retrieval and inference setup, usage accounting visibility, backups, activity, and raft/cluster reliability.
 
 ## Compatibility
 
@@ -19,9 +19,10 @@ Console release lines are certified with one exact Rust SDK contract and matchin
 | `v0.23.x`    | exact `mycel-sdk v0.23.0` at `ab54de0ad8c17819a0ad67bd39cffc46a3c85454` | `v0.23.x`                 | Adds hybrid semantic projection consistency controls and per-channel search diagnostics. Older daemon lines are not certified.                                                                               |
 | `v0.24.x`    | exact `mycel-sdk v0.24.0` at `7030f0e0d6cef6309be87fd21cbbf5455018ebe6` | `v0.24.x`                 | Adds backup validation, quiesce admission, and restored-derived readiness evidence for the v0.24 production backup/restore contract. Older daemon lines are not certified.                                   |
 | `v0.25.x`    | exact `mycel-sdk v0.25.0` at `e0499e4aa11fc36cee4a2e34063ea762893ed1ef` | `v0.25.x`                 | Uses the repository-only, deployment-wide backup API. Local backup files/trigger/list/delete and cluster-specific backup helper names are not part of this Console line.                                     |
-| `v0.26.x`    | exact `mycel-sdk v0.26.0` at `f1ded3169da4ff73014fdaaa9355706c15a7b4d1` | `v0.26.x`                 | Adds usage accounting plus exact retrieval and unified-index workflows with opaque continuation/precondition boundaries, structured coverage evidence, and explicit maintenance review. |
+| `v0.26.x`    | exact `mycel-sdk v0.26.0` at `f1ded3169da4ff73014fdaaa9355706c15a7b4d1` | `v0.26.x`                 | Last line exposing direct semantic, legacy search, semantic-maintenance, lexical-maintenance, and intelligence-access Console surfaces. |
+| Phase 12 target | exact Phase 12 Rust SDK implementation at `af9f85c` | Phase 12 only | Removes obsolete surfaces and retains Retrieval, Search Profiles, managed inference, retrieval maintenance, and guarded retrieval-storage workflows. |
 
-Semantic trigger events are mapped to generated `SemanticTriggerEventType` values at the Tauri boundary. The Console never reads or dual-writes legacy trigger strings, preserves unknown numeric projections as unsupported diagnostics, and refuses to save unresolved values. Search uses strict semantic projection consistency by default; relaxed bounded-stale or best-effort policies are opt-in per hybrid request and affect retrieval freshness only, not graph authorization or visibility.
+Phase 12 does not provide compatibility routes or Tauri request translation for the removed services. Operators must migrate to Retrieval, Search Profiles, Query/GQL `SEARCH`, managed inference, and retrieval-maintenance workflows before upgrading. Machine-readable compatibility metadata remains on the last qualified release until coordinated Console and Lab qualification completes.
 
 Machine-readable compatibility metadata is published at [`.release/mycel-compatibility.json`](.release/mycel-compatibility.json). The exact SDK version is pinned in `src-tauri/Cargo.toml`, and CI pins the immutable SDK source revision. Validate the synchronized contract with:
 
@@ -41,6 +42,13 @@ boundary. Structured coverage, limit, inference, revision, and retry evidence is
 rendered without provider bodies or internal causes. Explain is clearly marked
 as read-only and side-effect free.
 
+The Search Profiles catalog page provides generic root/version drafts, immutable
+dependency and fingerprint display, side-effect-free validation review, and
+explicit lifecycle confirmations. The Profile Retrieval page accepts typed
+scalar/vector parameters, keeps query values ephemeral inside the Tauri/Rust
+boundary, supports bounded opaque continuations, and renders weighted-RRF path,
+graph, fusion, and degradation evidence. Profile execution remains exact-only.
+
 The Indexes page separates authoritative logical indexes and immutable versions
 from node-local rebuildable generations. Exact `index.*` and
 `retrieval.maintenance.*` capabilities gate controls. Maintenance inspection and
@@ -48,6 +56,12 @@ validation are read-only; lifecycle, rebuild, compaction, reconciliation,
 delete, and cancellation actions require explicit review. Operation status
 remains visible without exposing etags, fingerprints, manifest
 digests, raw vectors, authorization revisions, or local paths.
+
+The Retrieval Storage page provides redacted inventory inspection, selection and
+review of daemon-issued digest-bound plans, explicit typed confirmation, backup
+and external-data safeguards, and resumable operation status/cancellation. Plan
+digests and confirmation tokens remain inside the Tauri process and never enter
+the renderer.
 
 ## Backup UX model
 
@@ -61,6 +75,7 @@ Credential handling is reference-only: Console may collect environment variable 
 - `src-tauri/` — Tauri shell and Rust command bridge to `mycel-sdk`.
 - `docs/design/` — current console design notes.
 - `docs/implementation_plans/` — implementation plans and migration notes.
+- `tests/e2e/` — Phase 13 Playwright browser contracts and sanitized fixtures.
 - `dist/` — generated frontend build output; ignored by git.
 
 ## Prerequisites
@@ -69,6 +84,7 @@ Credential handling is reference-only: Console may collect environment variable 
 - Rust stable toolchain for Tauri/Rust bridge tests.
 - A sibling checkout of `mycel-rust-sdk` at `../mycel-rust-sdk`, or an adjusted local dependency path in `src-tauri/Cargo.toml`.
 - Platform-specific Tauri prerequisites when building desktop bundles. See the Tauri setup guide for OS-specific packages.
+- Chromium installed through `npx playwright install chromium` for deterministic browser contracts.
 
 ## Install
 
@@ -98,15 +114,30 @@ Frontend tests:
 npm test -- --runInBand
 ```
 
-Frontend production build:
+Phase 13 deterministic browser contract (loopback Vite server and sanitized
+fixture transport only; it does not qualify live Tauri/daemon mappings):
 
 ```sh
+npm run test:e2e:list
+npm run test:e2e
+```
+
+The fixture transport activates only on `127.0.0.1` or `localhost` when the
+explicit `?e2e=phase13` marker and Playwright-injected transport are both
+present. Fixtures contain no credentials, source/query text, provider bodies,
+raw vectors, local paths, confirmation evidence or unrestricted IDs.
+
+Phase 12 removed-surface audit and frontend production build:
+
+```sh
+npm run check:phase12
 npm run build
 ```
 
 Tauri/Rust bridge tests:
 
 ```sh
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 

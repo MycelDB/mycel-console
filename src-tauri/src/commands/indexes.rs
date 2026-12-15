@@ -2,7 +2,9 @@ use mycel_sdk::proto::{
     admin::v1::{
         GetRetrievalMaintenanceOperationRequest, Index, IndexGeneration, IndexVersion,
         InspectRetrievalMaintenanceRequest, ListIndexGenerationsRequest, ListIndexVersionsRequest,
-        ListIndexesRequest, RetrievalMaintenanceStatus, RetrievalMaintenanceTarget,
+        ListIndexesRequest, ListRetrievalMaintenanceOperationsRequest, RetrievalMaintenanceStatus,
+        RetrievalMaintenanceTarget, RetryRetrievalMaintenanceOperationRequest,
+        StartEmbeddingBackfillRequest, StartManagedEmbeddingGenerationRequest,
         StartRetrievalCompactionRequest, StartRetrievalRebuildRequest,
         StartRetrievalReconciliationRequest, ValidateRetrievalMaintenanceRequest,
     },
@@ -89,6 +91,22 @@ pub struct RetrievalMaintenanceOperationInput {
     pub operation_id: String,
 }
 
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalGenerationInput {
+    pub space_id: String,
+    pub domain_id: String,
+    pub embedding_definition_version_id: String,
+    pub idempotency_key: String,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListRetrievalMaintenanceOperationsInput {
+    pub space_id: String,
+    pub domain_id: String,
+}
+
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiagnosticInfo {
@@ -114,6 +132,42 @@ pub struct IndexInfo {
 
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct LexicalFieldConfigurationInfo {
+    pub lexical_field_id: String,
+    pub source_field_id: String,
+    pub index_analyzer_version_id: String,
+    pub search_analyzer_version_id: String,
+    pub emit_positions: bool,
+    pub emit_offsets: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LexicalDocumentProjectionInfo {
+    pub projection_id: String,
+    pub entity_kind: String,
+    pub fields: Vec<LexicalFieldConfigurationInfo>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LexicalFieldRankingInfo {
+    pub lexical_field_id: String,
+    pub weight: f64,
+    pub b: Option<f64>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LexicalRankingConfigurationInfo {
+    pub algorithm: String,
+    pub k1: Option<f64>,
+    pub b: Option<f64>,
+    pub fields: Vec<LexicalFieldRankingInfo>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct IndexVersionInfo {
     pub index_version_id: String,
     pub index_id: String,
@@ -127,6 +181,8 @@ pub struct IndexVersionInfo {
     pub permitted_algorithms: Vec<String>,
     pub hnsw_maximum_connections: Option<u32>,
     pub hnsw_construction_effort: Option<u32>,
+    pub lexical_projections: Vec<LexicalDocumentProjectionInfo>,
+    pub lexical_default_ranking: Option<LexicalRankingConfigurationInfo>,
     pub lifecycle: String,
     pub readiness: String,
     pub diagnostics: Vec<DiagnosticInfo>,
@@ -426,6 +482,56 @@ pub async fn admin_start_retrieval_compaction(
 }
 
 #[tauri::command]
+pub async fn admin_start_managed_embedding_generation(
+    state: State<'_, AppState>,
+    input: RetrievalGenerationInput,
+) -> Result<RetrievalMaintenanceOperationInfo, ConsoleCommandError> {
+    let scope = scope(&input.space_id, &input.domain_id)?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let operation = session
+        ._client
+        .start_managed_embedding_generation(StartManagedEmbeddingGenerationRequest {
+            scope: Some(scope),
+            embedding_definition_version_id: required(
+                &input.embedding_definition_version_id,
+                "embedding definition version id",
+            )?,
+            idempotency_key: required(&input.idempotency_key, "idempotency key")?,
+        })
+        .await
+        .map_err(sdk_error)?;
+    Ok(operation_info(operation))
+}
+
+#[tauri::command]
+pub async fn admin_start_embedding_backfill(
+    state: State<'_, AppState>,
+    input: RetrievalGenerationInput,
+) -> Result<RetrievalMaintenanceOperationInfo, ConsoleCommandError> {
+    let scope = scope(&input.space_id, &input.domain_id)?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let operation = session
+        ._client
+        .start_embedding_backfill(StartEmbeddingBackfillRequest {
+            scope: Some(scope),
+            embedding_definition_version_id: required(
+                &input.embedding_definition_version_id,
+                "embedding definition version id",
+            )?,
+            idempotency_key: required(&input.idempotency_key, "idempotency key")?,
+        })
+        .await
+        .map_err(sdk_error)?;
+    Ok(operation_info(operation))
+}
+
+#[tauri::command]
 pub async fn admin_start_retrieval_reconciliation(
     state: State<'_, AppState>,
     input: RetrievalMaintenanceInput,
@@ -482,6 +588,54 @@ async fn start_maintenance(
             .await
             .map_err(sdk_error)?
     };
+    Ok(operation_info(operation))
+}
+
+#[tauri::command]
+pub async fn admin_list_retrieval_maintenance_operations(
+    state: State<'_, AppState>,
+    input: ListRetrievalMaintenanceOperationsInput,
+) -> Result<Vec<RetrievalMaintenanceOperationInfo>, ConsoleCommandError> {
+    let scope = scope(&input.space_id, &input.domain_id)?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    session
+        ._client
+        .list_all_retrieval_maintenance_operations(Some(
+            ListRetrievalMaintenanceOperationsRequest {
+                scope: Some(scope),
+                kind: Vec::new(),
+                state: Vec::new(),
+                page_size: 100,
+                page_token: String::new(),
+            },
+        ))
+        .await
+        .map(|operations| operations.into_iter().map(operation_info).collect())
+        .map_err(sdk_error)
+}
+
+#[tauri::command]
+pub async fn admin_retry_retrieval_maintenance_operation(
+    state: State<'_, AppState>,
+    input: RetrievalMaintenanceOperationInput,
+) -> Result<RetrievalMaintenanceOperationInfo, ConsoleCommandError> {
+    let scope = scope(&input.space_id, &input.domain_id)?;
+    let operation_id = required(&input.operation_id, "operation id")?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let operation = session
+        ._client
+        .retry_retrieval_maintenance(RetryRetrievalMaintenanceOperationRequest {
+            scope: Some(scope),
+            operation_id,
+        })
+        .await
+        .map_err(sdk_error)?;
     Ok(operation_info(operation))
 }
 
@@ -564,6 +718,48 @@ fn index_info(value: Index) -> IndexInfo {
 
 fn index_version_info(value: IndexVersion) -> IndexVersionInfo {
     let membership = value.membership.unwrap_or_default();
+    let embedding_definition_version_ids = membership.embedding_definition_version_ids;
+    let lexical_projections = membership
+        .lexical_projections
+        .into_iter()
+        .map(|projection| LexicalDocumentProjectionInfo {
+            projection_id: projection.projection_id,
+            entity_kind: enum_name::<mycel_sdk::proto::common::v1::EntityKind>(
+                projection.entity_kind,
+            ),
+            fields: projection
+                .fields
+                .into_iter()
+                .map(|field| LexicalFieldConfigurationInfo {
+                    lexical_field_id: field.lexical_field_id,
+                    source_field_id: field.source_field_id,
+                    index_analyzer_version_id: field.index_analyzer_version_id,
+                    search_analyzer_version_id: field.search_analyzer_version_id,
+                    emit_positions: field.emit_positions,
+                    emit_offsets: field.emit_offsets,
+                })
+                .collect(),
+        })
+        .collect();
+    let lexical_default_ranking = value
+        .lexical_configuration
+        .and_then(|configuration| configuration.default_ranking)
+        .map(|ranking| LexicalRankingConfigurationInfo {
+            algorithm: enum_name::<mycel_sdk::proto::common::v1::LexicalRankingAlgorithm>(
+                ranking.algorithm,
+            ),
+            k1: ranking.k1,
+            b: ranking.b,
+            fields: ranking
+                .fields
+                .into_iter()
+                .map(|field| LexicalFieldRankingInfo {
+                    lexical_field_id: field.lexical_field_id,
+                    weight: field.weight,
+                    b: field.b,
+                })
+                .collect(),
+        });
     let partitioning = value.partitioning.unwrap_or_default();
     let vector = value.vector_configuration.unwrap_or_default();
     let hnsw = vector.hnsw.clone();
@@ -572,7 +768,7 @@ fn index_version_info(value: IndexVersion) -> IndexVersionInfo {
         index_id: value.index_id,
         version: value.version.to_string(),
         kind: enum_name::<mycel_sdk::proto::admin::v1::IndexKind>(value.kind),
-        embedding_definition_version_ids: membership.embedding_definition_version_ids,
+        embedding_definition_version_ids,
         partition_mode: enum_name::<mycel_sdk::proto::admin::v1::IndexPartitionMode>(
             partitioning.mode,
         ),
@@ -588,6 +784,8 @@ fn index_version_info(value: IndexVersion) -> IndexVersionInfo {
             .as_ref()
             .and_then(|configuration| configuration.maximum_connections),
         hnsw_construction_effort: hnsw.and_then(|configuration| configuration.construction_effort),
+        lexical_projections,
+        lexical_default_ranking,
         lifecycle: enum_name::<mycel_sdk::proto::admin::v1::IndexVersionLifecycle>(value.lifecycle),
         readiness: enum_name::<mycel_sdk::proto::common::v1::ResourceReadiness>(value.readiness),
         diagnostics: value.diagnostics.into_iter().map(diagnostic_info).collect(),
@@ -612,6 +810,8 @@ fn empty_index_version_info() -> IndexVersionInfo {
         permitted_algorithms: Vec::new(),
         hnsw_maximum_connections: None,
         hnsw_construction_effort: None,
+        lexical_projections: Vec::new(),
+        lexical_default_ranking: None,
         lifecycle: String::new(),
         readiness: String::new(),
         diagnostics: Vec::new(),
@@ -751,6 +951,54 @@ mod tests {
         assert!(!encoded.contains("etag"));
         assert!(!encoded.contains("fingerprint"));
         assert!(!encoded.contains("deadbeef"));
+    }
+
+    #[test]
+    fn lexical_index_configuration_is_projected_without_execution_state() {
+        let value = IndexVersion {
+            kind: mycel_sdk::proto::admin::v1::IndexKind::Lexical as i32,
+            membership: Some(mycel_sdk::proto::admin::v1::IndexMembershipDefinition {
+                embedding_definition_version_ids: Vec::new(),
+                lexical_projections: vec![mycel_sdk::proto::admin::v1::LexicalDocumentProjection {
+                    projection_id: "projection-1".into(),
+                    entity_kind: mycel_sdk::proto::common::v1::EntityKind::Node as i32,
+                    fields: vec![mycel_sdk::proto::admin::v1::LexicalFieldConfiguration {
+                        lexical_field_id: "field-title".into(),
+                        source_field_id: "source-title".into(),
+                        index_analyzer_version_id: "analyzer-index".into(),
+                        search_analyzer_version_id: "analyzer-search".into(),
+                        emit_positions: true,
+                        emit_offsets: false,
+                    }],
+                }],
+            }),
+            lexical_configuration: Some(mycel_sdk::proto::admin::v1::LexicalIndexConfiguration {
+                default_ranking: Some(mycel_sdk::proto::common::v1::LexicalRankingConfiguration {
+                    algorithm: mycel_sdk::proto::common::v1::LexicalRankingAlgorithm::Bm25f as i32,
+                    k1: Some(1.2),
+                    b: Some(0.75),
+                    fields: vec![mycel_sdk::proto::common::v1::LexicalFieldRanking {
+                        lexical_field_id: "field-title".into(),
+                        weight: 2.0,
+                        b: Some(0.5),
+                    }],
+                }),
+            }),
+            ..Default::default()
+        };
+        let info = index_version_info(value);
+        assert_eq!(info.lexical_projections.len(), 1);
+        assert_eq!(info.lexical_projections[0].entity_kind, "Node");
+        assert_eq!(
+            info.lexical_projections[0].fields[0].lexical_field_id,
+            "field-title"
+        );
+        let ranking = info.lexical_default_ranking.as_ref().unwrap();
+        assert_eq!(ranking.algorithm, "Bm25f");
+        assert_eq!(ranking.fields[0].weight, 2.0);
+        let encoded = serde_json::to_string(&info).unwrap();
+        assert!(!encoded.contains("query"));
+        assert!(!encoded.contains("execution"));
     }
 
     #[test]

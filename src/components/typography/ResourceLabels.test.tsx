@@ -33,7 +33,7 @@ test("resource labels prefer names while keeping IDs as secondary metadata", () 
         displayName="Martin"
         link
       />
-      <EnumBadge value="SEMANTIC_RULE_STATE_ACTIVE" />
+      <EnumBadge value="SEARCH_INDEX_STATE_DEGRADED" />
     </MemoryRouter>,
   );
 
@@ -45,8 +45,8 @@ test("resource labels prefer names while keeping IDs as secondary metadata", () 
     "href",
     "/principals/prn_1234567890abcdef",
   );
-  expect(screen.getByText("Active")).toBeInTheDocument();
+  expect(screen.getByText("Degraded")).toBeInTheDocument();
   expect(
-    screen.queryByText("SEMANTIC_RULE_STATE_ACTIVE"),
+    screen.queryByText("SEARCH_INDEX_STATE_DEGRADED"),
   ).not.toBeInTheDocument();
 });

@@ -45,6 +45,7 @@ const version: IndexVersionInfo = {
   embeddingTypeId: "type-1",
   metric: "Cosine",
   permittedAlgorithms: ["Flat"],
+  lexicalProjections: [],
   lifecycle: "Active",
   readiness: "Ready",
   diagnostics: [],
@@ -53,12 +54,45 @@ const version: IndexVersionInfo = {
   updateTime: "2",
 };
 
+const lexicalVersion: IndexVersionInfo = {
+  ...version,
+  indexVersionId: "lexical-version-1",
+  kind: "Lexical",
+  embeddingDefinitionVersionIds: [],
+  embeddingTypeId: "",
+  metric: "Unspecified",
+  permittedAlgorithms: [],
+  lexicalProjections: [
+    {
+      projectionId: "projection-1",
+      entityKind: "Node",
+      fields: [
+        {
+          lexicalFieldId: "field-title",
+          sourceFieldId: "source-title",
+          indexAnalyzerVersionId: "analyzer-index",
+          searchAnalyzerVersionId: "analyzer-search",
+          emitPositions: true,
+          emitOffsets: false,
+        },
+      ],
+    },
+  ],
+  lexicalDefaultRanking: {
+    algorithm: "Bm25f",
+    k1: 1.2,
+    b: 0.75,
+    fields: [{ lexicalFieldId: "field-title", weight: 2, b: 0.5 }],
+  },
+};
+
 function renderPage(
   capabilities = [
     "index.manage",
     "retrieval.maintenance.manage",
     "retrieval.maintenance.read",
   ],
+  suppliedVersions: IndexVersionInfo[] = [version],
 ) {
   const manageVersionService = jest.fn().mockResolvedValue(version);
   const inspectMaintenanceService = jest.fn().mockResolvedValue({
@@ -105,7 +139,7 @@ function renderPage(
       listSpacesService={jest.fn().mockResolvedValue(spaces)}
       listDomainsService={jest.fn().mockResolvedValue(domains)}
       listIndexesService={jest.fn().mockResolvedValue([index])}
-      listVersionsService={jest.fn().mockResolvedValue([version])}
+      listVersionsService={jest.fn().mockResolvedValue(suppliedVersions)}
       listGenerationsService={jest.fn().mockResolvedValue([
         {
           indexGenerationId: "generation-1",
@@ -195,6 +229,17 @@ test("inspects maintenance and explicitly reviews reconciliation", async () => {
     expect(services.startReconciliationService).toHaveBeenCalled(),
   );
   expect(await screen.findByText("operation-1")).toBeInTheDocument();
+});
+
+test("shows lexical index configuration without adding an execution route", async () => {
+  renderPage(undefined, [lexicalVersion]);
+  expect(await screen.findByText(/Lexical Bm25f/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(/field-title \(analyzer-index \/ analyzer-search\)/),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Execute lexical retrieval" }),
+  ).not.toBeInTheDocument();
 });
 
 test("keeps management and maintenance controls hidden without exact capabilities", async () => {

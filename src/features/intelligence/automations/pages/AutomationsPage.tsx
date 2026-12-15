@@ -42,11 +42,10 @@ import {
   listGraphAutomationBindings as defaultListGraphAutomationBindings,
   listGraphProcedures as defaultListGraphProcedures,
   listDomains as defaultListDomains,
-  listInferenceProfiles as defaultListInferenceProfiles,
+  listManagedInferenceProfiles as defaultListManagedInferenceProfiles,
   listPrincipals as defaultListPrincipals,
   listSpaces as defaultListSpaces,
   normalizeAppError,
-  summarizeInferenceUsage as defaultSummarizeInferenceUsage,
   updateAutomation as defaultUpdateAutomation,
   validateAutomation as defaultValidateAutomation,
 } from "../../../../services/adminService";
@@ -83,12 +82,9 @@ import type {
   ListDomainsResponse,
 } from "../../../../types/domains";
 import type {
-  InferenceProfileInfo,
-  ListInferenceProfilesInput,
-  ListInferenceProfilesResponse,
-  SummarizeUsageInput,
-  SummarizeUsageResponse,
-} from "../../../../types/inference";
+  ListManagedInferenceProfilesInput,
+  ManagedInferenceProfileInfo,
+} from "../../../../types/inferenceProfiles";
 import type {
   ListSpacesInput,
   ListSpacesResponse,
@@ -108,18 +104,6 @@ type AutomationRow = {
   automation: AutomationDefinitionSummaryInfo;
   invocations: AutomationInvocationSummaryInfo[];
 };
-
-type UsageByAutomation = Record<
-  string,
-  {
-    requestCount: number;
-    failedCount: number;
-    deniedCount: number;
-    inputTokens: number;
-    outputTokens: number;
-    totalTokens: number;
-  }
->;
 
 type ProcedureRow = {
   space: SpaceInfo;
@@ -156,7 +140,7 @@ type AutomationEditorState = {
   automationId?: string;
   definitionJson: string;
   selectedProfile: string;
-  profiles: InferenceProfileInfo[];
+  profiles: ManagedInferenceProfileInfo[];
 };
 
 export type AutomationsPageProps = {
@@ -216,15 +200,12 @@ export type AutomationsPageProps = {
   disableAutomationService?: (
     input: AutomationActionInput,
   ) => Promise<AutomationDefinitionInfo>;
-  listInferenceProfilesService?: (
-    input?: ListInferenceProfilesInput,
-  ) => Promise<ListInferenceProfilesResponse>;
+  listManagedInferenceProfilesService?: (
+    input?: ListManagedInferenceProfilesInput,
+  ) => Promise<ManagedInferenceProfileInfo[]>;
   listPrincipalsService?: (
     input?: ListPrincipalsInput,
   ) => Promise<ListPrincipalsResponse>;
-  summarizeInferenceUsageService?: (
-    input: SummarizeUsageInput,
-  ) => Promise<SummarizeUsageResponse>;
   principalContext?: ConsolePrincipalContext | null;
 };
 
@@ -249,9 +230,8 @@ export function AutomationsPage({
   deleteAutomationService = defaultDeleteAutomation,
   enableAutomationService = defaultEnableAutomation,
   disableAutomationService = defaultDisableAutomation,
-  listInferenceProfilesService = defaultListInferenceProfiles,
+  listManagedInferenceProfilesService = defaultListManagedInferenceProfiles,
   listPrincipalsService = defaultListPrincipals,
-  summarizeInferenceUsageService = defaultSummarizeInferenceUsage,
   principalContext,
 }: AutomationsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -261,13 +241,9 @@ export function AutomationsPage({
   const [procedureRows, setProcedureRows] = useState<ProcedureRow[]>([]);
   const [bindingRows, setBindingRows] = useState<BindingRow[]>([]);
   const [principals, setPrincipals] = useState<PrincipalInfo[]>([]);
-  const [usageByAutomation, setUsageByAutomation] = useState<UsageByAutomation>(
-    {},
-  );
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
-  const [usageError, setUsageError] = useState("");
   const [detail, setDetail] = useState<{ title: string; json: string } | null>(
     null,
   );
@@ -319,7 +295,6 @@ export function AutomationsPage({
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
-    setUsageError("");
     try {
       const principalListPromise = canReadPrincipals
         ? listPrincipalsService({
@@ -454,64 +429,6 @@ export function AutomationsPage({
           .sort((a, b) => a.binding.id.localeCompare(b.binding.id)),
       );
 
-      const usage: UsageByAutomation = {};
-      const usageSpaces = selectedSpaceId
-        ? spaceResponse.spaces.filter(
-            (space) => space.spaceId === selectedSpaceId,
-          )
-        : spaceResponse.spaces;
-      await Promise.all(
-        usageSpaces.map(async (space) => {
-          try {
-            const summary = await summarizeInferenceUsageService({
-              spaceId: space.spaceId,
-              groupBy: ["automation_id", "domain_id"],
-            });
-            for (const item of summary.summaries) {
-              const automationId = groupValue(
-                item.group,
-                "automation_id",
-                "automationId",
-                "automation",
-              );
-              const domainId = groupValue(
-                item.group,
-                "domain_id",
-                "domainId",
-                "domain",
-              );
-              if (
-                !automationId ||
-                !domainId ||
-                (selectedDomainId && domainId !== selectedDomainId)
-              )
-                continue;
-              const key = automationUsageKey(domainId, automationId);
-              const current = usage[key] ?? {
-                requestCount: 0,
-                failedCount: 0,
-                deniedCount: 0,
-                inputTokens: 0,
-                outputTokens: 0,
-                totalTokens: 0,
-              };
-              usage[key] = {
-                requestCount: current.requestCount + item.requestCount,
-                failedCount: current.failedCount + item.failedCount,
-                deniedCount: current.deniedCount + item.deniedCount,
-                inputTokens: current.inputTokens + item.inputTokens,
-                outputTokens: current.outputTokens + item.outputTokens,
-                totalTokens: current.totalTokens + item.totalTokens,
-              };
-            }
-          } catch (err) {
-            setUsageError(
-              errorMessage(err, "Failed to load automation usage summaries"),
-            );
-          }
-        }),
-      );
-      setUsageByAutomation(usage);
     } catch (err) {
       setError(errorMessage(err, "Failed to load graph automations"));
     } finally {
@@ -528,7 +445,6 @@ export function AutomationsPage({
     listSpacesService,
     selectedDomainId,
     selectedSpaceId,
-    summarizeInferenceUsageService,
   ]);
 
   useEffect(() => {
@@ -613,29 +529,11 @@ export function AutomationsPage({
           { value: "enabled", label: "Enabled" },
           { value: "disabled", label: "Disabled" },
         ];
-  const totals = useMemo(() => {
-    const usage = rows.reduce(
-      (sum, row) =>
-        sum +
-        (usageByAutomation[
-          automationUsageKey(row.domain.domainId, row.automation.id)
-        ]?.totalTokens ?? 0),
-      0,
-    );
-    return {
-      procedures: filteredProcedureRows.length,
-      automations: filteredBindingRows.length || filteredRows.length,
-      runs: filteredRunRows.length,
-      totalTokens: usage,
-    };
-  }, [
-    filteredBindingRows.length,
-    filteredProcedureRows.length,
-    filteredRows.length,
-    filteredRunRows.length,
-    rows,
-    usageByAutomation,
-  ]);
+  const totals = {
+    procedures: filteredProcedureRows.length,
+    automations: filteredBindingRows.length || filteredRows.length,
+    runs: filteredRunRows.length,
+  };
 
   async function showAutomation(domainId: string, automationId: string) {
     setError("");
@@ -806,14 +704,11 @@ export function AutomationsPage({
   async function loadProfiles(spaceId: string, domainId: string) {
     if (!spaceId) return [];
     try {
-      const response = await listInferenceProfilesService({
+      return await listManagedInferenceProfilesService({
         spaceId,
         domainId,
-        purpose: "automation",
-        includeDisabled: false,
-        pageSize: 100,
+        includeDeleted: false,
       });
-      return response.inferenceProfiles;
     } catch {
       return [];
     }
@@ -869,7 +764,7 @@ export function AutomationsPage({
           ...(typeof parsed.inference === "object" && parsed.inference !== null
             ? parsed.inference
             : {}),
-          operation: selected?.operation || "chat",
+          operation: "chat",
           profile: selected?.key || profileKeyOrId,
           profileId: selected?.inferenceProfileId || "",
         };
@@ -944,7 +839,7 @@ export function AutomationsPage({
       <PageHeader
         eyebrow="Intelligence"
         title="Automations"
-        description="Manage graph-triggered automations across spaces and domains, inspect recent runs, and monitor inference token usage."
+        description="Manage graph-triggered automations across spaces and domains and inspect recent runs and durable inference attempts."
         actions={
           <>
             <Button
@@ -967,33 +862,17 @@ export function AutomationsPage({
       />
 
       <ErrorGroup
-        errors={[
-          ...(error
-            ? [
-                {
-                  id: "automations.inventory",
-                  source: "Automations",
-                  message: error,
-                },
-              ]
-            : []),
-          ...(usageError
-            ? [
-                {
-                  id: "automations.usage",
-                  source: "Usage",
-                  message: usageError,
-                },
-              ]
-            : []),
-        ]}
+        errors={
+          error
+            ? [{ id: "automations.inventory", source: "Automations", message: error }]
+            : []
+        }
       />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <SummaryCard label="Procedures" value={totals.procedures} />
         <SummaryCard label="Automations" value={totals.automations} />
         <SummaryCard label="Recent runs" value={totals.runs} />
-        <SummaryCard label="Usage tokens" value={totals.totalTokens} />
       </div>
 
       {activeTab !== "attempts" && (
@@ -1080,7 +959,7 @@ export function AutomationsPage({
                   <tr>
                     <td
                       className={`px-4 py-6 text-center ${themeClasses.text.parts.subtleLight} ${themeClasses.text.parts.darkMuted}`}
-                      colSpan={5}
+                      colSpan={4}
                     >
                       Loading procedures…
                     </td>
@@ -1089,7 +968,7 @@ export function AutomationsPage({
                   <tr>
                     <td
                       className={`px-4 py-6 text-center ${themeClasses.text.parts.subtleLight} ${themeClasses.text.parts.darkMuted}`}
-                      colSpan={5}
+                      colSpan={4}
                     >
                       No graph procedures found.
                     </td>
@@ -1352,7 +1231,6 @@ export function AutomationsPage({
               <LegacyAutomationTable
                 rows={filteredRows}
                 loading={loading}
-                usageByAutomation={usageByAutomation}
                 canManage={canManage}
                 actionLoading={actionLoading}
                 onShowAutomation={showAutomation}
@@ -1702,7 +1580,6 @@ function automationTab(value: string | null): AutomationTab {
 function LegacyAutomationTable({
   rows,
   loading,
-  usageByAutomation,
   canManage,
   actionLoading,
   onShowAutomation,
@@ -1712,7 +1589,6 @@ function LegacyAutomationTable({
 }: {
   rows: AutomationRow[];
   loading: boolean;
-  usageByAutomation: UsageByAutomation;
   canManage: boolean;
   actionLoading: boolean;
   onShowAutomation: (
@@ -1732,7 +1608,6 @@ function LegacyAutomationTable({
           <TableHead className="px-4 py-3">Scope</TableHead>
           <TableHead className="px-4 py-3">Automation</TableHead>
           <TableHead className="px-4 py-3">Status</TableHead>
-          <TableHead className="px-4 py-3">Usage</TableHead>
           <TableHead className="px-4 py-3">Actions</TableHead>
         </tr>
       </thead>
@@ -1741,7 +1616,7 @@ function LegacyAutomationTable({
           <tr>
             <td
               className={`px-4 py-6 text-center ${themeClasses.text.parts.subtleLight} ${themeClasses.text.parts.darkMuted}`}
-              colSpan={5}
+              colSpan={4}
             >
               Loading automations…
             </td>
@@ -1750,18 +1625,13 @@ function LegacyAutomationTable({
           <tr>
             <td
               className={`px-4 py-6 text-center ${themeClasses.text.parts.subtleLight} ${themeClasses.text.parts.darkMuted}`}
-              colSpan={5}
+              colSpan={4}
             >
               No graph automations found.
             </td>
           </tr>
         ) : (
-          rows.map((row) => {
-            const usage =
-              usageByAutomation[
-                automationUsageKey(row.domain.domainId, row.automation.id)
-              ];
-            return (
+          rows.map((row) => (
               <tr
                 key={`${row.domain.domainId}:${row.automation.id}`}
                 className="align-top hover:bg-slate-100 dark:hover:bg-slate-800/40"
@@ -1802,27 +1672,6 @@ function LegacyAutomationTable({
                 </td>
                 <td className="px-4 py-3">
                   <StatusPill value={row.automation.status} />
-                </td>
-                <td className="px-4 py-3">
-                  {usage ? (
-                    <div>
-                      <div className="font-medium">
-                        {usage.totalTokens.toLocaleString()} tokens
-                      </div>
-                      <div
-                        className={`text-xs ${themeClasses.text.parts.mutedLight}`}
-                      >
-                        {usage.requestCount} requests ·{" "}
-                        {usage.failedCount + usage.deniedCount} failed/denied
-                      </div>
-                    </div>
-                  ) : (
-                    <span
-                      className={`${themeClasses.text.parts.mutedLight} ${themeClasses.text.parts.darkMuted}`}
-                    >
-                      No usage reported
-                    </span>
-                  )}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-2">
@@ -1872,8 +1721,7 @@ function LegacyAutomationTable({
                   </div>
                 </td>
               </tr>
-            );
-          })
+          ))
         )}
       </tbody>
     </table>
@@ -2023,17 +1871,6 @@ function assertCompletedProcedureControl(
 
 function isPositiveUnsignedDecimal(value: string) {
   return /^\d+$/.test(value) && /[1-9]/.test(value);
-}
-
-function automationUsageKey(domainId: string, automationId: string) {
-  return `${domainId}:${automationId}`;
-}
-
-function groupValue(group: Record<string, string>, ...keys: string[]) {
-  for (const key of keys) {
-    if (group[key]) return group[key];
-  }
-  return "";
 }
 
 function formatTimestamp(value?: string) {
@@ -2281,7 +2118,7 @@ function AutomationEditorDialog({
             onChange={onProfileChange}
             options={editor.profiles.map((profile) => ({
               value: profile.key || profile.inferenceProfileId,
-              label: `${profile.displayName || profile.key} (${formatEnumLabel(profile.operation)})`,
+              label: `${profile.displayName || profile.key} (${profile.activeVersionId || "no active version"})`,
             }))}
             placeholder="No profile selected"
             disabled={loading}

@@ -7,7 +7,11 @@ import type {
 import { featureAvailability } from "./capabilities";
 
 export type ConsoleNavGroup =
-  "environment" | "data" | "intelligence" | "administration" | "operations";
+  | "environment"
+  | "data"
+  | "intelligence"
+  | "administration"
+  | "operations";
 
 export type ConsoleFeature = {
   id: string;
@@ -156,41 +160,48 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
     order: 20,
   },
   {
-    id: "search",
-    label: "Search",
-    route: "/search",
-    navGroup: "data",
-    requirements: [{ capability: "space.read" }, { capability: "domain.read" }],
-    fallback: "hide",
-    description:
-      "Lexical search, freshness diagnostics, and index maintenance.",
-    order: 20,
-  },
-  {
     id: "exact-retrieval",
-    label: "Exact Retrieval",
+    label: "Retrieval",
     route: "/retrieval",
     navGroup: "data",
     requirements: [{ capability: "retrieval.execute" }],
     fallback: "hide",
     description:
-      "Exact vector and natural-language retrieval with explicit coverage evidence.",
+      "Typed vector, natural-language vector, and exact lexical retrieval with explicit coverage evidence.",
     order: 21,
   },
   {
-    id: "semantic",
-    label: "Semantic Rules",
-    route: "/intelligence/semantic-rules",
-    navGroup: "intelligence",
-    requirements: [
-      { capability: "semantic.search" },
-      { capability: "space.read" },
-      { capability: "domain.read" },
-    ],
+    id: "profile-retrieval",
+    label: "Profile Retrieval",
+    route: "/retrieval/profiles",
+    navGroup: "data",
+    requirements: [{ capability: "search.profile.execute" }],
     fallback: "hide",
     description:
-      "Semantic generation rules, index health, maintenance, and token usage.",
-    order: 30,
+      "Execute and explain immutable Search Profile versions with bounded typed parameters.",
+    order: 22,
+  },
+  {
+    id: "search-profiles",
+    label: "Search Profiles",
+    route: "/intelligence/search-profiles",
+    navGroup: "intelligence",
+    requirements: [{ capability: "search.profile.read" }],
+    fallback: "hide",
+    description:
+      "Immutable Search Profile roots, versions, dependencies, validation, and activation lifecycle.",
+    order: 23,
+  },
+  {
+    id: "retrieval-storage",
+    label: "Retrieval Storage",
+    route: "/intelligence/retrieval-storage",
+    navGroup: "intelligence",
+    requirements: [{ capability: "retrieval.storage.inspect" }],
+    fallback: "hide",
+    description:
+      "Redacted retrieval-storage inspection, guarded plans, and capability-gated operations.",
+    order: 24,
   },
 ];
 

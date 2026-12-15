@@ -34,6 +34,7 @@ import type {
 import type {
   ExecuteExactRetrievalInput,
   ExplainRetrievalInfo,
+  LexicalExpressionInput,
   RetrievalPageInfo,
   RetrievalQueryMode,
 } from "../../../types/retrieval";
@@ -79,6 +80,10 @@ export function ExactRetrievalPage({
     useState<RetrievalQueryMode>("naturalLanguage");
   const [queryText, setQueryText] = useState("");
   const [vectorComponents, setVectorComponents] = useState("");
+  const [lexicalExpressionJson, setLexicalExpressionJson] = useState(
+    '{"kind":"term","value":"graph"}',
+  );
+  const [projectionIds, setProjectionIds] = useState("");
   const [embeddingTypeId, setEmbeddingTypeId] = useState("");
   const [embeddingDefinitionVersionId, setEmbeddingDefinitionVersionId] =
     useState("");
@@ -175,6 +180,10 @@ export function ExactRetrievalPage({
   function request(): ExecuteExactRetrievalInput {
     const components =
       queryMode === "typedVector" ? parseVector(vectorComponents) : undefined;
+    const lexicalExpression =
+      queryMode === "lexical"
+        ? (JSON.parse(lexicalExpressionJson) as LexicalExpressionInput)
+        : undefined;
     return {
       spaceId,
       domainId,
@@ -188,6 +197,14 @@ export function ExactRetrievalPage({
         queryMode === "naturalLanguage"
           ? inferenceProfileVersionId.trim()
           : undefined,
+      lexicalExpression,
+      projectionIds:
+        queryMode === "lexical"
+          ? projectionIds
+              .split(",")
+              .map((value) => value.trim())
+              .filter(Boolean)
+          : undefined,
       indexId: indexId.trim() || undefined,
       indexVersionId: indexVersionId.trim() || undefined,
       limit,
@@ -195,7 +212,7 @@ export function ExactRetrievalPage({
       pageSize,
       freshness,
       coverage,
-      accuracy,
+      accuracy: queryMode === "lexical" && accuracy === "approximate" ? "exact" : accuracy,
       partialResults,
       budget: maximumWaitMilliseconds.trim()
         ? { maximumWaitMilliseconds: Number(maximumWaitMilliseconds) }
@@ -282,13 +299,13 @@ export function ExactRetrievalPage({
     <div className="space-y-6">
       <PageHeader
         eyebrow="Search"
-        title="Vector Retrieval"
-        description="Run exact or accelerated Float32 vector retrieval with explicit freshness, coverage, accuracy, and partial-result policies."
+        title="Typed Retrieval"
+        description="Run vector or exact lexical retrieval with explicit freshness, coverage, accuracy, and partial-result policies."
       />
       <Alert variant="info" title="Execution contract">
-        Typed vectors never invoke inference. Natural-language execution may
-        invoke the selected managed profile once and retains continuation state
-        server-side. Explain is read-only and side-effect free.
+        Typed vectors and lexical expressions never invoke inference.
+        Natural-language vector execution may invoke the selected managed
+        profile once. Explain is read-only and side-effect free.
       </Alert>
       {error ? <RetrievalErrorPanel error={error} /> : null}
       <form
@@ -323,20 +340,23 @@ export function ExactRetrievalPage({
             options={[
               { value: "naturalLanguage", label: "Natural language" },
               { value: "typedVector", label: "Typed vector" },
+              { value: "lexical", label: "Typed lexical expression" },
             ]}
           />
-          <LabeledInput
-            label={
-              queryMode === "naturalLanguage"
-                ? "Embedding definition version ID"
-                : "Embedding definition version ID (optional with index)"
-            }
-            value={embeddingDefinitionVersionId}
-            onChange={(event) =>
-              setEmbeddingDefinitionVersionId(event.target.value)
-            }
-            required={queryMode === "naturalLanguage"}
-          />
+          {queryMode !== "lexical" ? (
+            <LabeledInput
+              label={
+                queryMode === "naturalLanguage"
+                  ? "Embedding definition version ID"
+                  : "Embedding definition version ID (optional with index)"
+              }
+              value={embeddingDefinitionVersionId}
+              onChange={(event) =>
+                setEmbeddingDefinitionVersionId(event.target.value)
+              }
+              required={queryMode === "naturalLanguage"}
+            />
+          ) : null}
           {queryMode === "naturalLanguage" ? (
             <>
               <LabeledInput
@@ -354,7 +374,7 @@ export function ExactRetrievalPage({
                 required
               />
             </>
-          ) : (
+          ) : queryMode === "typedVector" ? (
             <>
               <LabeledInput
                 label="Float32 components"
@@ -370,9 +390,25 @@ export function ExactRetrievalPage({
                 required
               />
             </>
+          ) : (
+            <>
+              <LabeledInput
+                label="Typed lexical expression (JSON)"
+                description='Examples: {"kind":"term","value":"graph"}; {"kind":"field","lexicalFieldId":"title","child":{"kind":"phrase","value":"knowledge graph"}}'
+                value={lexicalExpressionJson}
+                onChange={(event) => setLexicalExpressionJson(event.target.value)}
+                required
+              />
+              <LabeledInput
+                label="Projection IDs (optional)"
+                description="Comma-separated immutable projection IDs."
+                value={projectionIds}
+                onChange={(event) => setProjectionIds(event.target.value)}
+              />
+            </>
           )}
           <LabeledInput
-            label="Index ID (optional)"
+            label={queryMode === "lexical" ? "Index ID" : "Index ID (optional)"}
             value={indexId}
             onChange={(event) => setIndexId(event.target.value)}
           />
@@ -411,11 +447,18 @@ export function ExactRetrievalPage({
             onChange={(value) =>
               setAccuracy(value as ExecuteExactRetrievalInput["accuracy"])
             }
-            options={[
-              { value: "exact", label: "Exact" },
-              { value: "approximate", label: "Approximate" },
-              { value: "auto", label: "Auto" },
-            ]}
+            options={
+              queryMode === "lexical"
+                ? [
+                    { value: "exact", label: "Exact" },
+                    { value: "auto", label: "Auto (resolves exact)" },
+                  ]
+                : [
+                    { value: "exact", label: "Exact" },
+                    { value: "approximate", label: "Approximate" },
+                    { value: "auto", label: "Auto" },
+                  ]
+            }
           />
           <Select
             label="Freshness"
@@ -595,7 +638,9 @@ function ResultsPanel({
           Requested revision {value.requestedRevision || "latest"}; served{" "}
           {value.servedRevision || "—"}; coverage {value.achievedCoverage};
           accuracy {value.requestedAccuracy} → {value.achievedAccuracy}; fallback{" "}
-          {value.fallback}; vectors scored {value.vectorsScored}.
+          {value.fallback}; vectors scored {value.vectorsScored}; postings decoded{" "}
+          {value.postingsDecoded}; lexical documents analyzed{" "}
+          {value.lexicalDocumentsAnalyzed}.
         </Text>
       </div>
       {value.partial || value.truncated ? (
@@ -636,7 +681,7 @@ function ResultsPanel({
               <th className="p-2">Entity</th>
               <th className="p-2">Score</th>
               <th className="p-2">Freshness</th>
-              <th className="p-2">Generation</th>
+              <th className="p-2">Generation / lexical evidence</th>
             </tr>
           </thead>
           <tbody>
@@ -657,6 +702,13 @@ function ResultsPanel({
                   <ResourceIdText
                     value={result.indexGenerationId || "authoritative fallback"}
                   />
+                  {result.lexicalDocumentId ? (
+                    <div className={themeClasses.text.muted}>
+                      Document {result.lexicalDocumentId}; projection{" "}
+                      {result.projectionId}; ranking {result.rankingAlgorithm}; fields{" "}
+                      {result.matchedLexicalFieldIds.join(", ") || "—"}
+                    </div>
+                  ) : null}
                 </td>
               </tr>
             ))}

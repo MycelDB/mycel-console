@@ -30,6 +30,17 @@ pub struct ConsoleInferenceErrorDetail {
     pub provider_effect_may_have_started: bool,
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConsoleStorageCompatibilityErrorDetail {
+    pub classification: String,
+    pub plan_id: String,
+    pub action: String,
+    pub requires_domain_quiescence: bool,
+    pub requires_verified_backup: bool,
+    pub requires_external_data_acknowledgement: bool,
+}
+
 #[derive(Debug, Clone, Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConsoleCommandError {
@@ -47,6 +58,7 @@ pub struct ConsoleCommandError {
     pub retrieval: Option<ConsoleRetrievalErrorDetail>,
     pub limit: Option<ConsoleLimitErrorDetail>,
     pub inference: Option<ConsoleInferenceErrorDetail>,
+    pub storage_compatibility: Option<ConsoleStorageCompatibilityErrorDetail>,
 }
 
 impl From<mycel_sdk::ClassifiedError> for ConsoleCommandError {
@@ -66,6 +78,7 @@ impl From<mycel_sdk::ClassifiedError> for ConsoleCommandError {
             retrieval: None,
             limit: None,
             inference: None,
+            storage_compatibility: None,
         }
     }
 }
@@ -109,6 +122,18 @@ pub fn sdk_error(err: mycel_sdk::Error) -> ConsoleCommandError {
                 model_version_id: value.model_version_id,
                 provider_effect_may_have_started: value.provider_effect_may_have_started,
             });
+        out.storage_compatibility =
+            structured
+                .storage_compatibility
+                .map(|value| ConsoleStorageCompatibilityErrorDetail {
+                    classification: format!("{:?}", value.classification),
+                    plan_id: value.plan_id,
+                    action: value.action,
+                    requires_domain_quiescence: value.requires_domain_quiescence,
+                    requires_verified_backup: value.requires_verified_backup,
+                    requires_external_data_acknowledgement: value
+                        .requires_external_data_acknowledgement,
+                });
     }
     out
 }
@@ -149,6 +174,7 @@ pub fn validation_error(message: impl Into<String>) -> ConsoleCommandError {
         retrieval: None,
         limit: None,
         inference: None,
+        storage_compatibility: None,
     }
 }
 
@@ -216,11 +242,9 @@ mod tests {
             include_str!("cluster.rs"),
             include_str!("domains.rs"),
             include_str!("inference.rs"),
-            include_str!("lexical.rs"),
             include_str!("procedure_inference.rs"),
+            include_str!("retrieval_storage.rs"),
             include_str!("schemas.rs"),
-            include_str!("semantic.rs"),
-            include_str!("semantic_maintenance.rs"),
             include_str!("spaces.rs"),
             include_str!("usage.rs"),
             include_str!("users.rs"),

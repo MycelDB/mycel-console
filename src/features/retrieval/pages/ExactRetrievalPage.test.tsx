@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ExactRetrievalPage } from "./ExactRetrievalPage";
 import type { RetrievalPageInfo } from "../../../types/retrieval";
@@ -41,6 +41,11 @@ function page(overrides: Partial<RetrievalPageInfo> = {}): RetrievalPageInfo {
         metric: "Cosine",
         rawMetricValue: 0.9,
         rawMetricOrientation: "HigherIsBetter",
+        lexicalDocumentId: "",
+        projectionId: "",
+        rankingAlgorithm: "Unspecified",
+        matchedLexicalFieldIds: [],
+        pathEvidence: [],
       },
     ],
     requestedRevision: "10",
@@ -58,9 +63,14 @@ function page(overrides: Partial<RetrievalPageInfo> = {}): RetrievalPageInfo {
     vectorsScored: "1",
     authoritativeVectorBytesRead: "12",
     pendingRevisionsProcessed: "0",
+    lexicalDocumentsAnalyzed: "0",
+    lexicalSourceBytesRead: "0",
+    postingsDecoded: "0",
     retainedMemoryBytes: "100",
     elapsedMilliseconds: "1",
     hasMore: false,
+    searchProfileId: "",
+    searchProfileVersionId: "",
     ...overrides,
   };
 }
@@ -98,6 +108,9 @@ function renderPage(
         resolvedInferenceProfileVersionId: "profile-version-1",
         providerInvocationRequiredAtExecution: true,
         executableInSelectedTransaction: true,
+        resolvedSearchProfileId: "",
+        resolvedSearchProfileVersionId: "",
+        resolvedSearchProfileStructuralFingerprintHex: "",
       })}
       {...overrides}
     />,
@@ -168,7 +181,10 @@ test("submits approximate accuracy and renders requested versus achieved evidenc
   await userEvent.selectOptions(screen.getByLabelText("Input"), "typedVector");
   await userEvent.type(screen.getByLabelText(/Float32 components/), "1, 0");
   await userEvent.type(screen.getByLabelText("Embedding type ID"), "type-1");
-  await userEvent.selectOptions(screen.getByLabelText("Accuracy"), "approximate");
+  await userEvent.selectOptions(
+    screen.getByLabelText("Accuracy"),
+    "approximate",
+  );
   await userEvent.click(screen.getByRole("button", { name: "Execute" }));
 
   await waitFor(() =>
@@ -176,7 +192,58 @@ test("submits approximate accuracy and renders requested versus achieved evidenc
       expect.objectContaining({ accuracy: "approximate" }),
     ),
   );
-  expect(await screen.findByText(/accuracy Approximate → Approximate/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(/accuracy Approximate → Approximate/),
+  ).toBeInTheDocument();
+});
+
+test("submits a typed lexical expression without inference inputs", async () => {
+  const executeService = jest.fn().mockResolvedValue(
+    page({
+      results: [
+        {
+          ...page().results[0],
+          embeddingId: "",
+          lexicalDocumentId: "document-1",
+          projectionId: "projection-1",
+          rankingAlgorithm: "Bm25",
+          matchedLexicalFieldIds: ["title"],
+        },
+      ],
+      postingsDecoded: "12",
+    }),
+  );
+  renderPage({ executeService });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Domain")).toHaveValue("domain-1"),
+  );
+  await userEvent.selectOptions(screen.getByLabelText("Input"), "lexical");
+  await userEvent.type(screen.getByLabelText("Index ID"), "index-1");
+  const expression = screen.getByLabelText(/Typed lexical expression/);
+  fireEvent.change(expression, {
+    target: {
+      value:
+        '{"kind":"field","lexicalFieldId":"title","child":{"kind":"term","value":"graph"}}',
+    },
+  });
+  await userEvent.type(screen.getByLabelText(/Projection IDs/), "projection-1");
+  await userEvent.click(screen.getByRole("button", { name: "Execute" }));
+
+  await waitFor(() =>
+    expect(executeService).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryMode: "lexical",
+        indexId: "index-1",
+        projectionIds: ["projection-1"],
+        lexicalExpression: {
+          kind: "field",
+          lexicalFieldId: "title",
+          child: { kind: "term", value: "graph" },
+        },
+      }),
+    ),
+  );
+  expect(await screen.findByText(/Document document-1/)).toBeInTheDocument();
 });
 
 test("cancels retained pagination using only the local session handle", async () => {

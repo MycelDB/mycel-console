@@ -544,7 +544,14 @@ fn phase13_live_tauri_contract() {
             }
         }),
     );
-    assert_eq!(archive_error["reason"], "STORAGE_ACTION_UNSUPPORTED");
+    assert_structured_console_error(&archive_error);
+    assert!(
+        archive_error["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("not safely applicable"),
+        "unexpected archive error: {archive_error}"
+    );
     observed.push(ambiguous_inspection);
     observed.push(archive_plan);
     observed.push(archive_error);
@@ -596,7 +603,14 @@ fn phase13_live_tauri_contract() {
             }
         }),
     );
-    assert_eq!(reset_error["reason"], "STORAGE_ACTION_UNSUPPORTED");
+    assert_structured_console_error(&reset_error);
+    assert!(
+        reset_error["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("not safely applicable"),
+        "unexpected reset error: {reset_error}"
+    );
     observed.push(authoritative_inspection);
     observed.push(reset_plan);
     observed.push(reset_error);

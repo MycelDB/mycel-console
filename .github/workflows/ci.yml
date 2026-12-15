@@ -57,6 +57,10 @@ jobs:
         working-directory: mycel-console
         run: npm ci
 
+      - name: Install Playwright Chromium
+        working-directory: mycel-console
+        run: npx playwright install --with-deps chromium
+
       - name: Validate Mycel compatibility contract
         working-directory: mycel-console
         run: npm run validate:mycel-compatibility
@@ -64,6 +68,10 @@ jobs:
       - name: Frontend tests
         working-directory: mycel-console
         run: npm test -- --runInBand
+
+      - name: Phase 13 deterministic browser contract
+        working-directory: mycel-console
+        run: npm run test:e2e
 
       - name: Frontend build
         working-directory: mycel-console

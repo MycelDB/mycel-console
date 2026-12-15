@@ -75,6 +75,7 @@ Credential handling is reference-only: Console may collect environment variable 
 - `src-tauri/` — Tauri shell and Rust command bridge to `mycel-sdk`.
 - `docs/design/` — current console design notes.
 - `docs/implementation_plans/` — implementation plans and migration notes.
+- `tests/e2e/` — Phase 13 Playwright browser contracts and sanitized fixtures.
 - `dist/` — generated frontend build output; ignored by git.
 
 ## Prerequisites
@@ -83,6 +84,7 @@ Credential handling is reference-only: Console may collect environment variable 
 - Rust stable toolchain for Tauri/Rust bridge tests.
 - A sibling checkout of `mycel-rust-sdk` at `../mycel-rust-sdk`, or an adjusted local dependency path in `src-tauri/Cargo.toml`.
 - Platform-specific Tauri prerequisites when building desktop bundles. See the Tauri setup guide for OS-specific packages.
+- Chromium installed through `npx playwright install chromium` for deterministic browser contracts.
 
 ## Install
 
@@ -111,6 +113,19 @@ Frontend tests:
 ```sh
 npm test -- --runInBand
 ```
+
+Phase 13 deterministic browser contract (loopback Vite server and sanitized
+fixture transport only; it does not qualify live Tauri/daemon mappings):
+
+```sh
+npm run test:e2e:list
+npm run test:e2e
+```
+
+The fixture transport activates only on `127.0.0.1` or `localhost` when the
+explicit `?e2e=phase13` marker and Playwright-injected transport are both
+present. Fixtures contain no credentials, source/query text, provider bodies,
+raw vectors, local paths, confirmation evidence or unrestricted IDs.
 
 Phase 12 removed-surface audit and frontend production build:
 

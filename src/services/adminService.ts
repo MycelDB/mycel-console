@@ -320,12 +320,24 @@ import type {
 export const AUTH_EXPIRED_EVENT = "mycel-console:auth-expired";
 
 type InvokeArgs = Record<string, unknown>;
+type Phase13E2EInvoke = <T>(command: string, args?: InvokeArgs) => Promise<T>;
+
+const PHASE13_E2E_QUERY = "phase13";
+const PHASE13_E2E_SESSION_KEY = "mycel-console:phase13-e2e";
+
+declare global {
+  interface Window {
+    __MYCEL_PHASE13_E2E_INVOKE__?: Phase13E2EInvoke;
+  }
+}
 
 export async function invokeAdminCommand<T>(
   command: string,
   args?: InvokeArgs,
 ): Promise<T> {
   try {
+    const e2eInvoke = phase13E2EInvoke();
+    if (e2eInvoke) return await e2eInvoke<T>(command, args);
     return args === undefined
       ? await tauriInvoke<T>(command)
       : await tauriInvoke<T>(command, args);
@@ -342,6 +354,18 @@ export async function invokeAdminCommand<T>(
 }
 
 const invoke = invokeAdminCommand;
+
+function phase13E2EInvoke(): Phase13E2EInvoke | undefined {
+  if (typeof window === "undefined") return undefined;
+  if (!["127.0.0.1", "localhost"].includes(window.location.hostname)) return undefined;
+  if (new URLSearchParams(window.location.search).get("e2e") === PHASE13_E2E_QUERY) {
+    window.sessionStorage.setItem(PHASE13_E2E_SESSION_KEY, "enabled");
+  }
+  if (window.sessionStorage.getItem(PHASE13_E2E_SESSION_KEY) !== "enabled") {
+    return undefined;
+  }
+  return window.__MYCEL_PHASE13_E2E_INVOKE__;
+}
 
 function shouldEmitAuthExpired(command: string, err: unknown): boolean {
   if (

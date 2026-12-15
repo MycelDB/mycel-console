@@ -24,6 +24,7 @@ import {
   getProcedureInferenceAttempt,
   getSpace,
   isAuthExpiredError,
+  invokeAdminCommand,
   grantPrincipalCapability,
   grantPrincipalRole,
   listBackupOperations,
@@ -66,6 +67,20 @@ const invokeMock = jest.mocked(invoke);
 
 beforeEach(() => {
   invokeMock.mockReset();
+  window.sessionStorage.clear();
+  delete window.__MYCEL_PHASE13_E2E_INVOKE__;
+  window.history.replaceState({}, "", "/");
+});
+
+test("uses the explicit loopback Phase 13 browser fixture transport", async () => {
+  window.history.replaceState({}, "", "/?e2e=phase13");
+  window.__MYCEL_PHASE13_E2E_INVOKE__ = jest.fn(async (command) => ({ command })) as typeof window.__MYCEL_PHASE13_E2E_INVOKE__;
+
+  await expect(invokeAdminCommand<{ command: string }>("admin_whoami")).resolves.toEqual({ command: "admin_whoami" });
+  expect(invokeMock).not.toHaveBeenCalled();
+
+  window.history.replaceState({}, "", "/dashboard");
+  await expect(invokeAdminCommand<{ command: string }>("admin_get_my_access")).resolves.toEqual({ command: "admin_get_my_access" });
 });
 
 test("forwards typed query parameters, resource limits, and explain requests", async () => {

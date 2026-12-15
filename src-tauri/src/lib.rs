@@ -1,4 +1,6 @@
 mod commands;
+#[cfg(test)]
+mod phase13_live_contract;
 mod state;
 
 use commands::activity::{admin_get_activity_event, admin_list_activity_events};
@@ -142,6 +144,36 @@ use commands::users::{
     admin_set_principal_roles_for_scope,
 };
 use state::AppState;
+
+#[cfg(test)]
+fn phase13_live_test_app() -> tauri::App<tauri::test::MockRuntime> {
+    tauri::test::mock_builder()
+        .manage(AppState::default())
+        .invoke_handler(tauri::generate_handler![
+            admin_connection_diagnostics,
+            admin_login,
+            admin_logout,
+            admin_whoami,
+            admin_create_space,
+            admin_grant_principal_capability,
+            admin_console_client_query_login,
+            admin_console_client_query_session,
+            admin_console_client_query_logout,
+            admin_console_execute_gql,
+            admin_list_search_profiles,
+            client_execute_search_profile,
+            client_execute_exact_retrieval,
+            client_cancel_exact_retrieval,
+            client_cancel_search_profile,
+            admin_inspect_retrieval_maintenance,
+            admin_validate_retrieval_maintenance,
+            admin_inspect_retrieval_storage,
+            admin_plan_retrieval_storage_action,
+            admin_apply_retrieval_storage_action,
+        ])
+        .build(tauri::test::mock_context(tauri::test::noop_assets()))
+        .expect("build phase 13 live-contract test application")
+}
 
 pub fn run() {
     tauri::Builder::default()

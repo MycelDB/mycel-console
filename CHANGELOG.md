@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Added
+
+- Added Search Profile catalog/version editing with immutable dependency evidence, side-effect-free validation review, explicit activation/deprecation/retirement/delete confirmations, typed profile execution and Explain, bounded continuations, and per-path/RRF/graph evidence rendering.
+
 ## [v0.26.0] - 2026-11-27
 
 ### Added

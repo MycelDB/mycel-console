@@ -41,6 +41,13 @@ boundary. Structured coverage, limit, inference, revision, and retry evidence is
 rendered without provider bodies or internal causes. Explain is clearly marked
 as read-only and side-effect free.
 
+The Search Profiles catalog page provides generic root/version drafts, immutable
+dependency and fingerprint display, side-effect-free validation review, and
+explicit lifecycle confirmations. The Profile Retrieval page accepts typed
+scalar/vector parameters, keeps query values ephemeral inside the Tauri/Rust
+boundary, supports bounded opaque continuations, and renders weighted-RRF path,
+graph, fusion, and degradation evidence. Profile execution remains exact-only.
+
 The Indexes page separates authoritative logical indexes and immutable versions
 from node-local rebuildable generations. Exact `index.*` and
 `retrieval.maintenance.*` capabilities gate controls. Maintenance inspection and

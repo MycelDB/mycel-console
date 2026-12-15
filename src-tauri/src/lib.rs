@@ -117,12 +117,18 @@ use commands::procedure_inference::{
     admin_list_procedure_inference_attempts,
 };
 use commands::retrieval::{
-    client_cancel_exact_retrieval, client_continue_exact_retrieval, client_execute_exact_retrieval,
-    client_explain_exact_retrieval,
+    client_cancel_exact_retrieval, client_cancel_search_profile, client_continue_exact_retrieval,
+    client_continue_search_profile, client_execute_exact_retrieval, client_execute_search_profile,
+    client_explain_exact_retrieval, client_explain_search_profile,
 };
 use commands::schemas::{
     admin_apply_domain_schema_plan, admin_delete_domain_schema, admin_get_domain_schema,
     admin_plan_domain_schema, admin_validate_domain_schema,
+};
+use commands::search_profiles::{
+    admin_create_search_profile, admin_create_search_profile_version, admin_delete_search_profile,
+    admin_list_search_profile_versions, admin_list_search_profiles,
+    admin_manage_search_profile_version, admin_validate_search_profile_version,
 };
 use commands::semantic::{
     admin_create_semantic_rule, admin_delete_semantic_rule, admin_get_semantic_rule,
@@ -371,7 +377,18 @@ pub fn run() {
             client_execute_exact_retrieval,
             client_continue_exact_retrieval,
             client_cancel_exact_retrieval,
-            client_explain_exact_retrieval
+            client_explain_exact_retrieval,
+            client_execute_search_profile,
+            client_continue_search_profile,
+            client_cancel_search_profile,
+            client_explain_search_profile,
+            admin_list_search_profiles,
+            admin_list_search_profile_versions,
+            admin_create_search_profile,
+            admin_create_search_profile_version,
+            admin_validate_search_profile_version,
+            admin_manage_search_profile_version,
+            admin_delete_search_profile
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mycel Console");

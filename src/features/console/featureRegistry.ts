@@ -7,7 +7,11 @@ import type {
 import { featureAvailability } from "./capabilities";
 
 export type ConsoleNavGroup =
-  "environment" | "data" | "intelligence" | "administration" | "operations";
+  | "environment"
+  | "data"
+  | "intelligence"
+  | "administration"
+  | "operations";
 
 export type ConsoleFeature = {
   id: string;
@@ -165,6 +169,28 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
     description:
       "Typed vector, natural-language vector, and exact lexical retrieval with explicit coverage evidence.",
     order: 21,
+  },
+  {
+    id: "profile-retrieval",
+    label: "Profile Retrieval",
+    route: "/retrieval/profiles",
+    navGroup: "data",
+    requirements: [{ capability: "search.profile.execute" }],
+    fallback: "hide",
+    description:
+      "Execute and explain immutable Search Profile versions with bounded typed parameters.",
+    order: 22,
+  },
+  {
+    id: "search-profiles",
+    label: "Search Profiles",
+    route: "/intelligence/search-profiles",
+    navGroup: "intelligence",
+    requirements: [{ capability: "search.profile.read" }],
+    fallback: "hide",
+    description:
+      "Immutable Search Profile roots, versions, dependencies, validation, and activation lifecycle.",
+    order: 23,
   },
   {
     id: "semantic",

@@ -108,10 +108,22 @@ import type {
 } from "../types/indexes";
 import type {
   ContinueExactRetrievalInput,
+  ContinueSearchProfileInput,
   ExecuteExactRetrievalInput,
+  ExecuteSearchProfileInput,
   ExplainRetrievalInfo,
   RetrievalPageInfo,
 } from "../types/retrieval";
+import type {
+  CreateSearchProfileInput,
+  CreateSearchProfileVersionInput,
+  DeleteSearchProfileInput,
+  SearchProfileInfo,
+  SearchProfileScopeInput,
+  SearchProfileValidationInfo,
+  SearchProfileVersionActionInput,
+  SearchProfileVersionInfo,
+} from "../types/searchProfiles";
 import type {
   BlobAttachmentResponse,
   ClientQueryLoginInput,
@@ -2316,4 +2328,77 @@ export async function explainExactRetrieval(
   return invoke<ExplainRetrievalInfo>("client_explain_exact_retrieval", {
     input,
   });
+}
+
+export async function executeSearchProfile(
+  input: ExecuteSearchProfileInput,
+): Promise<RetrievalPageInfo> {
+  return invoke<RetrievalPageInfo>("client_execute_search_profile", { input });
+}
+export async function continueSearchProfile(
+  input: ContinueSearchProfileInput,
+): Promise<RetrievalPageInfo> {
+  return invoke<RetrievalPageInfo>("client_continue_search_profile", { input });
+}
+export async function cancelSearchProfile(
+  input: ContinueSearchProfileInput,
+): Promise<void> {
+  return invoke<void>("client_cancel_search_profile", { input });
+}
+export async function explainSearchProfile(
+  input: ExecuteSearchProfileInput,
+): Promise<ExplainRetrievalInfo> {
+  return invoke<ExplainRetrievalInfo>("client_explain_search_profile", {
+    input,
+  });
+}
+
+export async function listSearchProfiles(
+  input: SearchProfileScopeInput,
+): Promise<SearchProfileInfo[]> {
+  return invoke<SearchProfileInfo[]>("admin_list_search_profiles", { input });
+}
+export async function listSearchProfileVersions(
+  input: SearchProfileScopeInput,
+  searchProfileId: string,
+): Promise<SearchProfileVersionInfo[]> {
+  return invoke<SearchProfileVersionInfo[]>(
+    "admin_list_search_profile_versions",
+    { input, searchProfileId },
+  );
+}
+export async function createSearchProfile(
+  input: CreateSearchProfileInput,
+): Promise<SearchProfileInfo> {
+  return invoke<SearchProfileInfo>("admin_create_search_profile", { input });
+}
+export async function createSearchProfileVersion(
+  input: CreateSearchProfileVersionInput,
+): Promise<SearchProfileVersionInfo> {
+  return invoke<SearchProfileVersionInfo>(
+    "admin_create_search_profile_version",
+    { input },
+  );
+}
+export async function validateSearchProfileVersion(
+  input: SearchProfileScopeInput,
+  searchProfileVersionId: string,
+): Promise<SearchProfileValidationInfo> {
+  return invoke<SearchProfileValidationInfo>(
+    "admin_validate_search_profile_version",
+    { input, searchProfileVersionId },
+  );
+}
+export async function manageSearchProfileVersion(
+  input: SearchProfileVersionActionInput,
+): Promise<SearchProfileVersionInfo> {
+  return invoke<SearchProfileVersionInfo>(
+    "admin_manage_search_profile_version",
+    { input },
+  );
+}
+export async function deleteSearchProfile(
+  input: DeleteSearchProfileInput,
+): Promise<SearchProfileInfo> {
+  return invoke<SearchProfileInfo>("admin_delete_search_profile", { input });
 }

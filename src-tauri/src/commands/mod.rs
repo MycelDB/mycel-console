@@ -22,6 +22,7 @@ pub mod phase3_control_plane;
 pub mod procedure_inference;
 pub mod retrieval;
 pub mod schemas;
+pub mod search_profiles;
 pub mod semantic;
 pub mod semantic_maintenance;
 pub mod spaces;

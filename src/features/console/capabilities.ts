@@ -27,7 +27,10 @@ export type PrincipalCapabilityState =
 export type FeatureFallback = "hide" | "disabled" | "readonly";
 
 export type FeatureAvailability =
-  "visible" | "disabled" | "readonly" | "hidden";
+  | "visible"
+  | "disabled"
+  | "readonly"
+  | "hidden";
 
 export type CapabilityEvaluation = {
   available: boolean;
@@ -195,6 +198,11 @@ export function capabilityNameSatisfies(
   if (
     grantCapability === "retrieval.maintenance.manage" &&
     requiredCapability === "retrieval.maintenance.read"
+  )
+    return true;
+  if (
+    grantCapability === "search.profile.manage" &&
+    requiredCapability === "search.profile.read"
   )
     return true;
   return false;

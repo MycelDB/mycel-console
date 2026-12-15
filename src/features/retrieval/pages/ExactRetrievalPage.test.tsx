@@ -45,6 +45,7 @@ function page(overrides: Partial<RetrievalPageInfo> = {}): RetrievalPageInfo {
         projectionId: "",
         rankingAlgorithm: "Unspecified",
         matchedLexicalFieldIds: [],
+        pathEvidence: [],
       },
     ],
     requestedRevision: "10",
@@ -68,6 +69,8 @@ function page(overrides: Partial<RetrievalPageInfo> = {}): RetrievalPageInfo {
     retainedMemoryBytes: "100",
     elapsedMilliseconds: "1",
     hasMore: false,
+    searchProfileId: "",
+    searchProfileVersionId: "",
     ...overrides,
   };
 }
@@ -105,6 +108,9 @@ function renderPage(
         resolvedInferenceProfileVersionId: "profile-version-1",
         providerInvocationRequiredAtExecution: true,
         executableInSelectedTransaction: true,
+        resolvedSearchProfileId: "",
+        resolvedSearchProfileVersionId: "",
+        resolvedSearchProfileStructuralFingerprintHex: "",
       })}
       {...overrides}
     />,
@@ -175,7 +181,10 @@ test("submits approximate accuracy and renders requested versus achieved evidenc
   await userEvent.selectOptions(screen.getByLabelText("Input"), "typedVector");
   await userEvent.type(screen.getByLabelText(/Float32 components/), "1, 0");
   await userEvent.type(screen.getByLabelText("Embedding type ID"), "type-1");
-  await userEvent.selectOptions(screen.getByLabelText("Accuracy"), "approximate");
+  await userEvent.selectOptions(
+    screen.getByLabelText("Accuracy"),
+    "approximate",
+  );
   await userEvent.click(screen.getByRole("button", { name: "Execute" }));
 
   await waitFor(() =>
@@ -183,7 +192,9 @@ test("submits approximate accuracy and renders requested versus achieved evidenc
       expect.objectContaining({ accuracy: "approximate" }),
     ),
   );
-  expect(await screen.findByText(/accuracy Approximate → Approximate/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(/accuracy Approximate → Approximate/),
+  ).toBeInTheDocument();
 });
 
 test("submits a typed lexical expression without inference inputs", async () => {
@@ -215,10 +226,7 @@ test("submits a typed lexical expression without inference inputs", async () => 
         '{"kind":"field","lexicalFieldId":"title","child":{"kind":"term","value":"graph"}}',
     },
   });
-  await userEvent.type(
-    screen.getByLabelText(/Projection IDs/),
-    "projection-1",
-  );
+  await userEvent.type(screen.getByLabelText(/Projection IDs/), "projection-1");
   await userEvent.click(screen.getByRole("button", { name: "Execute" }));
 
   await waitFor(() =>

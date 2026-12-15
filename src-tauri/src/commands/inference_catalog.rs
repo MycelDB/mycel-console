@@ -941,6 +941,8 @@ fn parameter_definitions(
                 minimum_number: parse_f64(&input.minimum_number, "Parameter minimum number")?,
                 maximum_number: parse_f64(&input.maximum_number, "Parameter maximum number")?,
                 maximum_length: parse_u32(&input.maximum_length, "Parameter maximum length")?,
+                embedding_type_id: String::new(),
+                embedding_type_fingerprint: Vec::new(),
             })
         })
         .collect()

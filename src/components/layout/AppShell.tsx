@@ -15,7 +15,9 @@ import {
 } from "../../features/intelligence/semantic";
 import { IndexesPage } from "../../features/intelligence/indexes/pages/IndexesPage";
 import { VectorStoresPage } from "../../features/intelligence/vector-stores";
+import { SearchProfilesPage } from "../../features/intelligence/search-profiles";
 import { ExactRetrievalPage } from "../../features/retrieval/pages/ExactRetrievalPage";
+import { SearchProfileRetrievalPage } from "../../features/retrieval/pages/SearchProfileRetrievalPage";
 import { SpaceDetailPage, SpacesPage } from "../../features/spaces";
 import { UsagePage } from "../../features/usage";
 import { UserDetailPage, UsersPage } from "../../features/users";
@@ -180,7 +182,21 @@ export function AppShell({
               path="/spaces/:spaceId"
               element={<SpaceDetailPage principalContext={principalContext} />}
             />
-            <Route path="/search" element={<Navigate to="/retrieval" replace />} />
+            <Route
+              path="/intelligence/search-profiles"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("search.profile.read")]}
+                >
+                  <SearchProfilesPage principalContext={principalContext} />
+                </RequireCapabilities>
+              }
+            />
+            <Route
+              path="/search"
+              element={<Navigate to="/retrieval" replace />}
+            />
             <Route
               path="/retrieval"
               element={
@@ -189,6 +205,19 @@ export function AppShell({
                   requirements={[requirement("retrieval.execute")]}
                 >
                   <ExactRetrievalPage principalContext={principalContext} />
+                </RequireCapabilities>
+              }
+            />
+            <Route
+              path="/retrieval/profiles"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("search.profile.execute")]}
+                >
+                  <SearchProfileRetrievalPage
+                    principalContext={principalContext}
+                  />
                 </RequireCapabilities>
               }
             />

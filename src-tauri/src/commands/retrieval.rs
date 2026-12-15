@@ -1,5 +1,7 @@
 use mycel_sdk::proto::{
-    client::v1::{ExplainRetrievalRequest, RetrievalPlanOperator, RetrievalResult},
+    client::v1::{
+        ExecuteRetrievalResponse, ExplainRetrievalRequest, RetrievalPlanOperator, RetrievalResult,
+    },
     common::v1::{
         AccuracyPolicy, FreshnessPolicy, IndexCoveragePolicy, PartialResultPolicy, ResourceScope,
         RetrievalFallback, RetrievalPathEvidence,
@@ -9,8 +11,10 @@ use mycel_sdk::{
     exact_read_context, latest_read_context, lexical_and, lexical_field, lexical_keyword,
     lexical_not, lexical_or, lexical_phrase, lexical_request, lexical_term,
     natural_language_request, typed_vector_request, CoverageBudgetOptions, DomainRevision,
-    LexicalPopulationOptions, LexicalRankingOptions, LexicalRetrievalOptions, RetrievalPager,
-    RetrievalPolicyOptions, VectorPopulationOptions, VectorRetrievalOptions,
+    LexicalPopulationOptions, LexicalRankingOptions, LexicalRetrievalOptions,
+    RetrievalExecutionLimitOptions, RetrievalPager, RetrievalPolicyOptions,
+    SearchProfileExecutionOptions, SearchProfilePager, VectorPopulationOptions,
+    VectorRetrievalOptions,
 };
 use tauri::State;
 
@@ -96,6 +100,82 @@ pub struct ContinueExactRetrievalInput {
     pub retrieval_session_id: String,
 }
 
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum SearchProfileParameterInput {
+    Scalar {
+        value: serde_json::Value,
+    },
+    TypedVector {
+        embedding_type_id: String,
+        vector_components: Vec<f32>,
+    },
+}
+
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalExecutionLimitsInput {
+    pub maximum_candidates_examined: Option<String>,
+    pub maximum_vectors_scored: Option<String>,
+    pub maximum_graph_start_nodes: Option<String>,
+    pub maximum_nodes_loaded: Option<String>,
+    pub maximum_edges_loaded: Option<String>,
+    pub maximum_output_rows: Option<String>,
+    pub maximum_retained_memory_bytes: Option<String>,
+    pub maximum_traversal_depth: Option<u32>,
+    pub maximum_execution_milliseconds: Option<u64>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecuteSearchProfileInput {
+    pub space_id: String,
+    pub domain_id: String,
+    pub search_profile_id: String,
+    pub search_profile_version_id: Option<String>,
+    #[serde(default)]
+    pub parameters: std::collections::HashMap<String, SearchProfileParameterInput>,
+    pub exact_revision: Option<String>,
+    pub retrieval_request_id: String,
+    pub page_size: u32,
+    pub execution_limits: Option<RetrievalExecutionLimitsInput>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContinueSearchProfileInput {
+    pub search_profile_session_id: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalGraphEvidenceInfo {
+    pub traversal_id: String,
+    pub role: String,
+    pub edge_type_id: String,
+    pub depth: u32,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalResultPathEvidenceInfo {
+    pub path_id: String,
+    pub original_rank: u32,
+    pub raw_score: f64,
+    pub reciprocal_rank_contribution: f64,
+    pub source_entity_id: String,
+    pub graph_evidence: Vec<RetrievalGraphEvidenceInfo>,
+    pub degraded: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrievalFusionEvidenceInfo {
+    pub algorithm: String,
+    pub reciprocal_rank_constant: u32,
+    pub contributing_path_ids: Vec<String>,
+}
+
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RetrievalResultInfo {
@@ -117,6 +197,8 @@ pub struct RetrievalResultInfo {
     pub projection_id: String,
     pub ranking_algorithm: String,
     pub matched_lexical_field_ids: Vec<String>,
+    pub path_evidence: Vec<RetrievalResultPathEvidenceInfo>,
+    pub fusion_evidence: Option<RetrievalFusionEvidenceInfo>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -164,6 +246,8 @@ pub struct RetrievalPageInfo {
     pub elapsed_milliseconds: String,
     pub has_more: bool,
     pub retrieval_session_id: Option<String>,
+    pub search_profile_id: String,
+    pub search_profile_version_id: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -190,6 +274,9 @@ pub struct ExplainRetrievalInfo {
     pub resolved_inference_profile_version_id: String,
     pub provider_invocation_required_at_execution: bool,
     pub executable_in_selected_transaction: bool,
+    pub resolved_search_profile_id: String,
+    pub resolved_search_profile_version_id: String,
+    pub resolved_search_profile_structural_fingerprint_hex: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -337,7 +424,313 @@ pub async fn client_explain_exact_retrieval(
         provider_invocation_required_at_execution: response
             .provider_invocation_required_at_execution,
         executable_in_selected_transaction: response.executable_in_selected_transaction,
+        resolved_search_profile_id: response.resolved_search_profile_id,
+        resolved_search_profile_version_id: response.resolved_search_profile_version_id,
+        resolved_search_profile_structural_fingerprint_hex: hex_bytes(
+            &response.resolved_search_profile_structural_fingerprint,
+        ),
     })
+}
+
+#[tauri::command]
+pub async fn client_execute_search_profile(
+    state: State<'_, AppState>,
+    input: ExecuteSearchProfileInput,
+) -> Result<RetrievalPageInfo, ConsoleCommandError> {
+    let request = build_profile_request(input)?;
+    let mut pager = SearchProfilePager::new(request).map_err(sdk_error)?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let session_id = mycel_sdk::new_operation_id();
+    {
+        let mut pages = state.search_profile_pages.write().await;
+        if pages.len() >= MAXIMUM_LOCAL_RETRIEVAL_SESSIONS {
+            return Err(validation_error(
+                "Local search profile session capacity is exhausted",
+            ));
+        }
+        pages.insert(session_id.clone(), None);
+    }
+    let response = match pager.next(&mut session._data_client).await {
+        Ok(value) => value,
+        Err(err) => {
+            state.search_profile_pages.write().await.remove(&session_id);
+            return Err(sdk_error(err));
+        }
+    };
+    let retained = if pager.done() {
+        state.search_profile_pages.write().await.remove(&session_id);
+        None
+    } else {
+        state
+            .search_profile_pages
+            .write()
+            .await
+            .insert(session_id.clone(), Some(pager));
+        Some(session_id)
+    };
+    Ok(profile_page_info(response, retained))
+}
+
+#[tauri::command]
+pub async fn client_continue_search_profile(
+    state: State<'_, AppState>,
+    input: ContinueSearchProfileInput,
+) -> Result<RetrievalPageInfo, ConsoleCommandError> {
+    let session_id = required(
+        &input.search_profile_session_id,
+        "search profile session id",
+    )?;
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let mut pager = {
+        let mut pages = state.search_profile_pages.write().await;
+        pages
+            .get_mut(&session_id)
+            .and_then(Option::take)
+            .ok_or_else(|| {
+                validation_error("Search profile continuation is unavailable or expired")
+            })?
+    };
+    match pager.next(&mut session._data_client).await {
+        Ok(response) => {
+            let retained = if pager.done() {
+                state.search_profile_pages.write().await.remove(&session_id);
+                None
+            } else {
+                state
+                    .search_profile_pages
+                    .write()
+                    .await
+                    .insert(session_id.clone(), Some(pager));
+                Some(session_id)
+            };
+            Ok(profile_page_info(response, retained))
+        }
+        Err(err) => {
+            state.search_profile_pages.write().await.remove(&session_id);
+            Err(sdk_error(err))
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn client_cancel_search_profile(
+    state: State<'_, AppState>,
+    input: ContinueSearchProfileInput,
+) -> Result<(), ConsoleCommandError> {
+    let session_id = required(
+        &input.search_profile_session_id,
+        "search profile session id",
+    )?;
+    state.search_profile_pages.write().await.remove(&session_id);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn client_explain_search_profile(
+    state: State<'_, AppState>,
+    input: ExecuteSearchProfileInput,
+) -> Result<ExplainRetrievalInfo, ConsoleCommandError> {
+    let request = build_profile_request(input)?;
+    let explain = mycel_sdk::proto::client::v1::ExplainSearchProfileRequest {
+        scope: request.scope,
+        read_context: request.read_context,
+        search_profile_id: request.search_profile_id,
+        search_profile_version_id: request.search_profile_version_id,
+        parameters: request.parameters,
+        execution_limits: request.execution_limits,
+    };
+    let mut admin = state.admin.write().await;
+    let session = admin
+        .as_mut()
+        .ok_or_else(|| validation_error("Not authenticated"))?;
+    let response = session
+        ._data_client
+        .explain_search_profile(explain)
+        .await
+        .map_err(sdk_error)?;
+    let policy = response.requested_policy.unwrap_or_default();
+    Ok(ExplainRetrievalInfo {
+        operators: response.operators.into_iter().map(operator_info).collect(),
+        preconditions: response
+            .preconditions
+            .into_iter()
+            .map(|value| ExplainRetrievalPreconditionInfo {
+                code: value.code,
+                description: value.description,
+                satisfied: value.satisfied,
+            })
+            .collect(),
+        requested_coverage: enum_name::<IndexCoveragePolicy>(policy.coverage),
+        requested_accuracy: enum_name::<AccuracyPolicy>(policy.accuracy),
+        planned_fallback: enum_name::<RetrievalFallback>(response.planned_fallback),
+        resolved_index_id: String::new(),
+        resolved_index_version_id: String::new(),
+        resolved_embedding_definition_version_id: String::new(),
+        resolved_inference_profile_version_id: String::new(),
+        provider_invocation_required_at_execution: response
+            .provider_invocation_required_at_execution,
+        executable_in_selected_transaction: response.executable_in_selected_transaction,
+        resolved_search_profile_id: response.resolved_search_profile_id,
+        resolved_search_profile_version_id: response.resolved_search_profile_version_id,
+        resolved_search_profile_structural_fingerprint_hex: hex_bytes(
+            &response.resolved_search_profile_structural_fingerprint,
+        ),
+    })
+}
+
+fn build_profile_request(
+    input: ExecuteSearchProfileInput,
+) -> Result<mycel_sdk::proto::client::v1::ExecuteSearchProfileRequest, ConsoleCommandError> {
+    let space_id = required(&input.space_id, "space id")?;
+    let domain_id = required(&input.domain_id, "domain id")?;
+    let read_context = match input.exact_revision.as_deref().map(str::trim) {
+        Some(value) if !value.is_empty() => {
+            let revision = DomainRevision::new(domain_id.clone(), value).map_err(sdk_error)?;
+            Some(exact_read_context(&revision).map_err(sdk_error)?)
+        }
+        _ => Some(latest_read_context()),
+    };
+    let mut parameters = std::collections::HashMap::new();
+    for (name, value) in input.parameters {
+        let name = required(&name, "profile parameter name")?;
+        let value = match value {
+            SearchProfileParameterInput::Scalar { value } => {
+                mycel_sdk::search_profile_parameter(json_value(value)?)
+            }
+            SearchProfileParameterInput::TypedVector {
+                embedding_type_id,
+                vector_components,
+            } => mycel_sdk::search_profile_vector_parameter(embedding_type_id, &vector_components)
+                .map_err(sdk_error)?,
+        };
+        parameters.insert(name, value);
+    }
+    let limits = input.execution_limits.map(execution_limits).transpose()?;
+    mycel_sdk::search_profile_request(SearchProfileExecutionOptions {
+        scope: ResourceScope {
+            space_id,
+            domain_id,
+        },
+        read_context,
+        search_profile_id: required(&input.search_profile_id, "search profile id")?,
+        search_profile_version_id: input.search_profile_version_id.unwrap_or_default(),
+        parameters,
+        retrieval_request_id: required(&input.retrieval_request_id, "retrieval request id")?,
+        page_size: input.page_size,
+        execution_limits: limits,
+    })
+    .map_err(sdk_error)
+}
+
+pub(super) fn execution_limits(
+    input: RetrievalExecutionLimitsInput,
+) -> Result<mycel_sdk::proto::common::v1::RetrievalExecutionLimits, ConsoleCommandError> {
+    RetrievalExecutionLimitOptions {
+        maximum_candidates_examined: parse_labeled_optional_u64(
+            input.maximum_candidates_examined,
+            "maximum candidates examined",
+        )?,
+        maximum_vectors_scored: parse_labeled_optional_u64(
+            input.maximum_vectors_scored,
+            "maximum vectors scored",
+        )?,
+        maximum_graph_start_nodes: parse_labeled_optional_u64(
+            input.maximum_graph_start_nodes,
+            "maximum graph start nodes",
+        )?,
+        maximum_nodes_loaded: parse_labeled_optional_u64(
+            input.maximum_nodes_loaded,
+            "maximum nodes loaded",
+        )?,
+        maximum_edges_loaded: parse_labeled_optional_u64(
+            input.maximum_edges_loaded,
+            "maximum edges loaded",
+        )?,
+        maximum_output_rows: parse_labeled_optional_u64(
+            input.maximum_output_rows,
+            "maximum output rows",
+        )?,
+        maximum_retained_memory_bytes: parse_labeled_optional_u64(
+            input.maximum_retained_memory_bytes,
+            "maximum retained memory bytes",
+        )?,
+        maximum_traversal_depth: input.maximum_traversal_depth,
+        maximum_execution_time: input
+            .maximum_execution_milliseconds
+            .map(std::time::Duration::from_millis),
+        ..Default::default()
+    }
+    .to_proto()
+    .map_err(sdk_error)
+}
+
+fn parse_labeled_optional_u64(
+    value: Option<String>,
+    label: &str,
+) -> Result<Option<u64>, ConsoleCommandError> {
+    value
+        .map(|value| {
+            value
+                .trim()
+                .parse::<u64>()
+                .map_err(|_| validation_error(format!("{label} must be an unsigned integer")))
+        })
+        .transpose()
+}
+
+pub(super) fn json_value(
+    value: serde_json::Value,
+) -> Result<prost_types::Value, ConsoleCommandError> {
+    use prost_types::value::Kind;
+    let kind = match value {
+        serde_json::Value::Null => Kind::NullValue(0),
+        serde_json::Value::Bool(value) => Kind::BoolValue(value),
+        serde_json::Value::Number(value) => Kind::NumberValue(
+            value
+                .as_f64()
+                .ok_or_else(|| validation_error("Profile numeric parameter is out of range"))?,
+        ),
+        serde_json::Value::String(value) => Kind::StringValue(value),
+        serde_json::Value::Array(values) => Kind::ListValue(prost_types::ListValue {
+            values: values
+                .into_iter()
+                .map(json_value)
+                .collect::<Result<Vec<_>, _>>()?,
+        }),
+        serde_json::Value::Object(values) => Kind::StructValue(prost_types::Struct {
+            fields: values
+                .into_iter()
+                .map(|(key, value)| Ok((key, json_value(value)?)))
+                .collect::<Result<_, ConsoleCommandError>>()?,
+        }),
+    };
+    Ok(prost_types::Value { kind: Some(kind) })
+}
+
+fn profile_page_info(
+    response: mycel_sdk::proto::client::v1::ExecuteSearchProfileResponse,
+    session_id: Option<String>,
+) -> RetrievalPageInfo {
+    let profile_id = response.search_profile_id.clone();
+    let version_id = response.search_profile_version_id.clone();
+    let mut page = page_info(
+        ExecuteRetrievalResponse {
+            results: response.results,
+            read_evidence: response.read_evidence,
+            execution_statistics: response.execution_statistics,
+            next_page: response.next_page,
+        },
+        session_id,
+    );
+    page.search_profile_id = profile_id;
+    page.search_profile_version_id = version_id;
+    page
 }
 
 fn build_request(
@@ -589,6 +982,8 @@ fn page_info(
         elapsed_milliseconds: duration_millis(statistics.elapsed),
         has_more: retrieval_session_id.is_some(),
         retrieval_session_id,
+        search_profile_id: String::new(),
+        search_profile_version_id: String::new(),
     }
 }
 
@@ -619,6 +1014,42 @@ fn result_info(value: RetrievalResult) -> RetrievalResultInfo {
             lexical.ranking_algorithm,
         ),
         matched_lexical_field_ids: lexical.matched_lexical_field_ids,
+        path_evidence: value
+            .path_evidence
+            .into_iter()
+            .map(|path| {
+                let source = path.source_entity.unwrap_or_default();
+                RetrievalResultPathEvidenceInfo {
+                    path_id: path.path_id,
+                    original_rank: path.original_rank,
+                    raw_score: path.raw_score,
+                    reciprocal_rank_contribution: path.reciprocal_rank_contribution,
+                    source_entity_id: source.entity_id,
+                    graph_evidence: path
+                        .graph_evidence
+                        .into_iter()
+                        .map(|graph| RetrievalGraphEvidenceInfo {
+                            traversal_id: graph.traversal_id,
+                            role: enum_name::<
+                                mycel_sdk::proto::client::v1::ComposedRetrievalGraphRole,
+                            >(graph.role),
+                            edge_type_id: graph.edge_type_id,
+                            depth: graph.depth,
+                        })
+                        .collect(),
+                    degraded: path.degraded,
+                }
+            })
+            .collect(),
+        fusion_evidence: value
+            .fusion_evidence
+            .map(|fusion| RetrievalFusionEvidenceInfo {
+                algorithm: enum_name::<
+                    mycel_sdk::proto::client::v1::ComposedRetrievalFusionAlgorithm,
+                >(fusion.algorithm),
+                reciprocal_rank_constant: fusion.reciprocal_rank_constant,
+                contributing_path_ids: fusion.contributing_path_ids,
+            }),
     }
 }
 
@@ -653,6 +1084,10 @@ fn operator_info(value: RetrievalPlanOperator) -> ExplainRetrievalOperatorInfo {
 
 fn revision_string(value: Option<mycel_sdk::proto::common::v1::DomainRevision>) -> Option<String> {
     value.map(|value| value.revision.to_string())
+}
+
+fn hex_bytes(value: &[u8]) -> String {
+    value.iter().map(|value| format!("{value:02x}")).collect()
 }
 
 fn duration_millis(value: Option<prost_types::Duration>) -> String {
@@ -768,6 +1203,49 @@ mod tests {
             vec!["projection-1"]
         );
         assert!(lexical.expression.is_some());
+    }
+
+    #[test]
+    fn profile_request_keeps_typed_values_execution_only() {
+        let input = ExecuteSearchProfileInput {
+            space_id: "space-1".into(),
+            domain_id: "domain-1".into(),
+            search_profile_id: "profile-1".into(),
+            search_profile_version_id: Some("version-1".into()),
+            parameters: std::collections::HashMap::from([(
+                "query".into(),
+                SearchProfileParameterInput::Scalar {
+                    value: serde_json::Value::String("private query".into()),
+                },
+            )]),
+            exact_revision: Some("7".into()),
+            retrieval_request_id: "request-1".into(),
+            page_size: 5,
+            execution_limits: Some(RetrievalExecutionLimitsInput {
+                maximum_candidates_examined: Some("100".into()),
+                ..Default::default()
+            }),
+        };
+        let request = build_profile_request(input).unwrap();
+        assert_eq!(request.search_profile_id, "profile-1");
+        assert_eq!(request.search_profile_version_id, "version-1");
+        assert_eq!(request.parameters.len(), 1);
+        assert_eq!(
+            request
+                .execution_limits
+                .unwrap()
+                .maximum_candidates_examined,
+            Some(100)
+        );
+        assert_eq!(
+            request.read_context.unwrap().selector.unwrap(),
+            mycel_sdk::proto::common::v1::read_context::Selector::ExactRevision(
+                mycel_sdk::proto::common::v1::DomainRevision {
+                    consistency_domain_id: "domain-1".into(),
+                    revision: 7
+                }
+            )
+        );
     }
 
     #[test]

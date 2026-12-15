@@ -121,6 +121,11 @@ use commands::retrieval::{
     client_continue_search_profile, client_execute_exact_retrieval, client_execute_search_profile,
     client_explain_exact_retrieval, client_explain_search_profile,
 };
+use commands::retrieval_storage::{
+    admin_apply_retrieval_storage_action, admin_cancel_retrieval_storage_operation,
+    admin_get_retrieval_storage_operation, admin_inspect_retrieval_storage,
+    admin_list_retrieval_storage_operations, admin_plan_retrieval_storage_action,
+};
 use commands::schemas::{
     admin_apply_domain_schema_plan, admin_delete_domain_schema, admin_get_domain_schema,
     admin_plan_domain_schema, admin_validate_domain_schema,
@@ -374,6 +379,12 @@ pub fn run() {
             admin_start_retrieval_reconciliation,
             admin_get_retrieval_maintenance_operation,
             admin_cancel_retrieval_maintenance_operation,
+            admin_inspect_retrieval_storage,
+            admin_plan_retrieval_storage_action,
+            admin_apply_retrieval_storage_action,
+            admin_list_retrieval_storage_operations,
+            admin_get_retrieval_storage_operation,
+            admin_cancel_retrieval_storage_operation,
             client_execute_exact_retrieval,
             client_continue_exact_retrieval,
             client_cancel_exact_retrieval,

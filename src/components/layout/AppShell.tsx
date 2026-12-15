@@ -18,6 +18,7 @@ import { VectorStoresPage } from "../../features/intelligence/vector-stores";
 import { SearchProfilesPage } from "../../features/intelligence/search-profiles";
 import { ExactRetrievalPage } from "../../features/retrieval/pages/ExactRetrievalPage";
 import { SearchProfileRetrievalPage } from "../../features/retrieval/pages/SearchProfileRetrievalPage";
+import { RetrievalStoragePage } from "../../features/retrieval-storage";
 import { SpaceDetailPage, SpacesPage } from "../../features/spaces";
 import { UsagePage } from "../../features/usage";
 import { UserDetailPage, UsersPage } from "../../features/users";
@@ -190,6 +191,17 @@ export function AppShell({
                   requirements={[requirement("search.profile.read")]}
                 >
                   <SearchProfilesPage principalContext={principalContext} />
+                </RequireCapabilities>
+              }
+            />
+            <Route
+              path="/intelligence/retrieval-storage"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("retrieval.storage.inspect")]}
+                >
+                  <RetrievalStoragePage principalContext={principalContext} />
                 </RequireCapabilities>
               }
             />

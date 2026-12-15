@@ -392,7 +392,10 @@ export const AUTH_EXPIRED_EVENT = "mycel-console:auth-expired";
 
 type InvokeArgs = Record<string, unknown>;
 
-async function invoke<T>(command: string, args?: InvokeArgs): Promise<T> {
+export async function invokeAdminCommand<T>(
+  command: string,
+  args?: InvokeArgs,
+): Promise<T> {
   try {
     return args === undefined
       ? await tauriInvoke<T>(command)
@@ -408,6 +411,8 @@ async function invoke<T>(command: string, args?: InvokeArgs): Promise<T> {
     throw err;
   }
 }
+
+const invoke = invokeAdminCommand;
 
 function shouldEmitAuthExpired(command: string, err: unknown): boolean {
   if (
@@ -481,6 +486,7 @@ export function normalizeAppError(
       retrieval: structured.retrieval,
       limit: structured.limit,
       inference: structured.inference,
+      storageCompatibility: structured.storageCompatibility,
     };
   }
   return {

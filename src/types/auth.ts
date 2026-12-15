@@ -50,6 +50,14 @@ export type AppError = {
     modelVersionId: string;
     providerEffectMayHaveStarted: boolean;
   };
+  storageCompatibility?: {
+    classification: string;
+    planId: string;
+    action: string;
+    requiresDomainQuiescence: boolean;
+    requiresVerifiedBackup: boolean;
+    requiresExternalDataAcknowledgement: boolean;
+  };
 };
 
 export type LoginInput = {

@@ -56,6 +56,12 @@ delete, and cancellation actions require explicit review. Operation status
 remains visible without exposing etags, fingerprints, manifest
 digests, raw vectors, authorization revisions, or local paths.
 
+The Retrieval Storage page provides redacted inventory inspection, selection and
+review of daemon-issued digest-bound plans, explicit typed confirmation, backup
+and external-data safeguards, and resumable operation status/cancellation. Plan
+digests and confirmation tokens remain inside the Tauri process and never enter
+the renderer.
+
 ## Backup UX model
 
 Console v0.25 makes repository-backed backup sets the only operator-facing backup artifact. The Backups page supports repository catalog CRUD/validation, deployment-wide backup start/cancel/operation history, repository backup-set inventory, validation, explicit-confirmation retention actions, observability, and read-only restore planning. It intentionally does not expose daemon-local backup files, local output directories, local backup trigger/status/list/delete calls, or destructive restore execution.

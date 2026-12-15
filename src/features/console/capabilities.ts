@@ -205,6 +205,11 @@ export function capabilityNameSatisfies(
     requiredCapability === "search.profile.read"
   )
     return true;
+  if (
+    grantCapability === "retrieval.storage.apply" &&
+    requiredCapability === "retrieval.storage.inspect"
+  )
+    return true;
   return false;
 }
 

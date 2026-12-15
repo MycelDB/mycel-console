@@ -174,6 +174,12 @@ test("manage capabilities satisfy matching read requirements", () => {
   ).toBe(true);
   expect(
     hasCapability(
+      completeCapabilities([capability("retrieval.storage.apply")]),
+      requirement("retrieval.storage.inspect"),
+    ),
+  ).toBe(true);
+  expect(
+    hasCapability(
       completeCapabilities([capability("backup.read")]),
       requirement("backup.manage"),
     ),

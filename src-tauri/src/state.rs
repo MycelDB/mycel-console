@@ -31,6 +31,12 @@ pub struct AppState {
         RwLock<std::collections::HashMap<String, Option<mycel_sdk::RetrievalPager>>>,
     pub search_profile_pages:
         RwLock<std::collections::HashMap<String, Option<mycel_sdk::SearchProfilePager>>>,
+    pub retrieval_storage_inspections: RwLock<
+        std::collections::HashMap<String, mycel_sdk::proto::admin::v1::RetrievalStorageInspection>,
+    >,
+    pub retrieval_storage_plans: RwLock<
+        std::collections::HashMap<String, mycel_sdk::proto::admin::v1::RetrievalStorageActionPlan>,
+    >,
 }
 
 pub struct EmbeddingUploadSession {
@@ -46,6 +52,8 @@ impl Default for AppState {
             embedding_uploads: RwLock::new(std::collections::HashMap::new()),
             retrieval_pages: RwLock::new(std::collections::HashMap::new()),
             search_profile_pages: RwLock::new(std::collections::HashMap::new()),
+            retrieval_storage_inspections: RwLock::new(std::collections::HashMap::new()),
+            retrieval_storage_plans: RwLock::new(std::collections::HashMap::new()),
         }
     }
 }

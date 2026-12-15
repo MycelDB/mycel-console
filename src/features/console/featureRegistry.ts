@@ -193,6 +193,17 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
     order: 23,
   },
   {
+    id: "retrieval-storage",
+    label: "Retrieval Storage",
+    route: "/intelligence/retrieval-storage",
+    navGroup: "intelligence",
+    requirements: [{ capability: "retrieval.storage.inspect" }],
+    fallback: "hide",
+    description:
+      "Redacted retrieval-storage inspection, guarded plans, and capability-gated operations.",
+    order: 24,
+  },
+  {
     id: "semantic",
     label: "Semantic Rules",
     route: "/intelligence/semantic-rules",

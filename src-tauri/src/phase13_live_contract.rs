@@ -334,7 +334,255 @@ fn phase13_live_tauri_contract() {
     assert_eq!(confirmation_error["kind"], "validation");
     assert_storage_response_is_redacted(&confirmation_error);
     observed.push(confirmation_error);
+    let validation = invoke_ok(
+        &webview,
+        "admin_apply_retrieval_storage_action",
+        json!({
+            "input": {
+                "planHandle": plan_handle,
+                "confirmation": "VALIDATE",
+                "idempotencyKey": "phase13-console-validate-apply",
+                "verifiedBackupSetId": null,
+                "acknowledgeExternalDataCannotBeRegenerated": false
+            }
+        }),
+    );
+    assert_eq!(validation["state"], "Succeeded");
+    observed.push(validation);
     pass(&mut checks, "storage_inspection_plan_and_confirmation_gate");
+    pass(&mut checks, "storage_validate_apply_live");
+
+    let data_dir = PathBuf::from(required_env("MYCEL_CONSOLE_LIVE_DATA_DIR"));
+    fs::create_dir_all(
+        data_dir
+            .join("search")
+            .join("lexical")
+            .join(&space_id)
+            .join(&domain_id),
+    )
+    .expect("create disposable derived lexical fixture");
+    let derived_inspection = invoke_ok(
+        &webview,
+        "admin_inspect_retrieval_storage",
+        json!({ "input": { "spaceId": space_id, "domainId": domain_id } }),
+    );
+    let derived_item_id = derived_inspection["items"]
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .find(|item| item["classification"] == "RebuildableDerived")
+        })
+        .and_then(|item| item["itemId"].as_str())
+        .expect("rebuildable derived fixture item")
+        .to_string();
+    let rebuild_plan = invoke_ok(
+        &webview,
+        "admin_plan_retrieval_storage_action",
+        json!({
+            "input": {
+                "inspectionHandle": required_json_string(&derived_inspection, "/inspectionHandle"),
+                "action": "rebuildDerived",
+                "selectedItemIds": [derived_item_id]
+            }
+        }),
+    );
+    assert_eq!(rebuild_plan["applicable"], true);
+    assert_eq!(
+        rebuild_plan["requirements"]["requiresDomainQuiescence"],
+        false
+    );
+    assert_eq!(
+        rebuild_plan["requirements"]["requiresVerifiedBackup"],
+        false
+    );
+    let mut rebuild_operation = invoke_ok(
+        &webview,
+        "admin_apply_retrieval_storage_action",
+        json!({
+            "input": {
+                "planHandle": required_json_string(&rebuild_plan, "/planHandle"),
+                "confirmation": "REBUILD DERIVED",
+                "idempotencyKey": "phase13-console-rebuild-derived",
+                "verifiedBackupSetId": null,
+                "acknowledgeExternalDataCannotBeRegenerated": false
+            }
+        }),
+    );
+    for _ in 0..100 {
+        if rebuild_operation["state"] == "Succeeded" || rebuild_operation["state"] == "Failed" {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        rebuild_operation = invoke_ok(
+            &webview,
+            "admin_get_retrieval_storage_operation",
+            json!({
+                "input": {
+                    "spaceId": space_id,
+                    "domainId": domain_id,
+                    "operationId": required_json_string(&rebuild_operation, "/operationId")
+                }
+            }),
+        );
+    }
+    assert_eq!(rebuild_operation["state"], "Succeeded");
+    observed.push(derived_inspection);
+    observed.push(rebuild_plan);
+    observed.push(rebuild_operation);
+    pass(&mut checks, "storage_qualified_derived_rebuild_live");
+
+    let stale_inspection = invoke_ok(
+        &webview,
+        "admin_inspect_retrieval_storage",
+        json!({ "input": { "spaceId": space_id, "domainId": domain_id } }),
+    );
+    let stale_plan = invoke_ok(
+        &webview,
+        "admin_plan_retrieval_storage_action",
+        json!({
+            "input": {
+                "inspectionHandle": required_json_string(&stale_inspection, "/inspectionHandle"),
+                "action": "rebuildDerived",
+                "selectedItemIds": []
+            }
+        }),
+    );
+    fs::create_dir_all(data_dir.join("graphs").join(&space_id).join("semantic"))
+        .expect("create disposable ambiguous legacy fixture");
+    let stale_error = invoke_err(
+        &webview,
+        "admin_apply_retrieval_storage_action",
+        json!({
+            "input": {
+                "planHandle": required_json_string(&stale_plan, "/planHandle"),
+                "confirmation": "REBUILD DERIVED",
+                "idempotencyKey": "phase13-console-stale-inventory",
+                "verifiedBackupSetId": null,
+                "acknowledgeExternalDataCannotBeRegenerated": false
+            }
+        }),
+    );
+    assert_eq!(stale_error["reason"], "STORAGE_PLAN_STALE");
+    assert_storage_response_is_redacted(&stale_error);
+    observed.push(stale_error);
+    pass(
+        &mut checks,
+        "storage_post_plan_inventory_change_fails_closed_live",
+    );
+
+    let ambiguous_inspection = invoke_ok(
+        &webview,
+        "admin_inspect_retrieval_storage",
+        json!({ "input": { "spaceId": space_id, "domainId": domain_id } }),
+    );
+    let ambiguous_item_id = ambiguous_inspection["items"]
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .find(|item| item["classification"] == "AmbiguousLegacy")
+        })
+        .and_then(|item| item["itemId"].as_str())
+        .expect("ambiguous legacy fixture item")
+        .to_string();
+    let archive_plan = invoke_ok(
+        &webview,
+        "admin_plan_retrieval_storage_action",
+        json!({
+            "input": {
+                "inspectionHandle": required_json_string(&ambiguous_inspection, "/inspectionHandle"),
+                "action": "archiveAmbiguousLegacy",
+                "selectedItemIds": [ambiguous_item_id]
+            }
+        }),
+    );
+    assert_eq!(archive_plan["applicable"], false);
+    assert_eq!(
+        archive_plan["requirements"]["requiresDomainQuiescence"],
+        true
+    );
+    let archive_error = invoke_err(
+        &webview,
+        "admin_apply_retrieval_storage_action",
+        json!({
+            "input": {
+                "planHandle": required_json_string(&archive_plan, "/planHandle"),
+                "confirmation": "ARCHIVE AMBIGUOUS LEGACY",
+                "idempotencyKey": "phase13-console-archive-unsupported",
+                "verifiedBackupSetId": null,
+                "acknowledgeExternalDataCannotBeRegenerated": false
+            }
+        }),
+    );
+    assert_eq!(archive_error["reason"], "STORAGE_ACTION_UNSUPPORTED");
+    observed.push(ambiguous_inspection);
+    observed.push(archive_plan);
+    observed.push(archive_error);
+    pass(
+        &mut checks,
+        "storage_ambiguous_archive_remains_unsupported_live",
+    );
+
+    fs::create_dir_all(
+        data_dir
+            .join("graphs")
+            .join(&space_id)
+            .join("domains")
+            .join(&domain_id)
+            .join("vectors"),
+    )
+    .expect("create disposable authoritative vector fixture");
+    let authoritative_inspection = invoke_ok(
+        &webview,
+        "admin_inspect_retrieval_storage",
+        json!({ "input": { "spaceId": space_id, "domainId": domain_id } }),
+    );
+    let vector_item_id = authoritative_inspection["items"]
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .find(|item| item["kind"] == "AuthoritativeVectorSegment")
+        })
+        .and_then(|item| item["itemId"].as_str())
+        .expect("authoritative vector fixture item")
+        .to_string();
+    let reset_plan = invoke_ok(
+        &webview,
+        "admin_plan_retrieval_storage_action",
+        json!({
+            "input": {
+                "inspectionHandle": required_json_string(&authoritative_inspection, "/inspectionHandle"),
+                "action": "resetAuthoritativeEmbeddings",
+                "selectedItemIds": [vector_item_id]
+            }
+        }),
+    );
+    assert_eq!(reset_plan["applicable"], false);
+    assert_eq!(reset_plan["requirements"]["requiresDomainQuiescence"], true);
+    assert_eq!(reset_plan["requirements"]["requiresVerifiedBackup"], true);
+    let reset_error = invoke_err(
+        &webview,
+        "admin_apply_retrieval_storage_action",
+        json!({
+            "input": {
+                "planHandle": required_json_string(&reset_plan, "/planHandle"),
+                "confirmation": "RESET AUTHORITATIVE EMBEDDINGS",
+                "idempotencyKey": "phase13-console-reset-unsupported",
+                "verifiedBackupSetId": "backup-set-not-present",
+                "acknowledgeExternalDataCannotBeRegenerated": false
+            }
+        }),
+    );
+    assert_eq!(reset_error["reason"], "STORAGE_ACTION_UNSUPPORTED");
+    observed.push(authoritative_inspection);
+    observed.push(reset_plan);
+    observed.push(reset_error);
+    pass(
+        &mut checks,
+        "storage_authoritative_reset_remains_unsupported_live",
+    );
 
     invoke_ok(&webview, "admin_logout", json!({}));
     assert_eq!(invoke_ok(&webview, "admin_whoami", json!({})), Value::Null);

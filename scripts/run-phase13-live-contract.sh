@@ -79,6 +79,7 @@ PY
   MYCEL_CONSOLE_LIVE_ADDR="$addr" \
   MYCEL_CONSOLE_LIVE_USERNAME="$username" \
   MYCEL_CONSOLE_LIVE_PASSWORD="$password" \
+  MYCEL_CONSOLE_LIVE_DATA_DIR="$run_root/data" \
   MYCEL_CONSOLE_LIVE_REPORT="$report_path" \
   cargo test --manifest-path src-tauri/Cargo.toml phase13_live_tauri_contract -- --ignored --nocapture
 ) >"$run_root/console-live-test.log" 2>&1

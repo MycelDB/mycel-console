@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  MYCEL_RUST_SDK_REF: e99f3516a39a5661dc879f0cb7c622e555d8001f
+  MYCEL_RUST_SDK_REF: f35b3b2bb4d4858dccf53c9ac545139095e7b2c8
 
 jobs:
   build-macos-dmg:

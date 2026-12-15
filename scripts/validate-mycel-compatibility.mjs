@@ -31,12 +31,12 @@ if (JSON.stringify(actualManifestKeys) !== JSON.stringify(expectedManifestKeys))
 }
 
 const expected = {
-  consoleVersion: "0.26.0",
-  consoleRelease: "v0.26.0",
-  consoleSource: "376f372ae10dfdc891646f825dd3a4a6c89148c7",
-  rustSdkVersion: "0.26.0",
-  rustSdkSource: "e99f3516a39a5661dc879f0cb7c622e555d8001f",
-  apiLine: "0.26",
+  consoleVersion: "0.27.0",
+  consoleRelease: "v0.27.0",
+  consoleSource: "17eb720e7986fc17485099c3d6eaac113db3d555",
+  rustSdkVersion: "0.27.0",
+  rustSdkSource: "f35b3b2bb4d4858dccf53c9ac545139095e7b2c8",
+  apiLine: "0.27",
 };
 
 if (manifest.schema_version !== 1) errors.push(`schema_version=${manifest.schema_version}`);
@@ -80,6 +80,22 @@ const expectedIncompatible = [
     contracts: [
       "repository-only-backup-api-v1",
       "deployment-wide-backup-api-v1",
+    ],
+  },
+  {
+    line: "0.25",
+    contracts: [
+      "retrieval-service-v1",
+      "managed-catalog-v1",
+      "obsolete-semantic-surface-removal-v1",
+    ],
+  },
+  {
+    line: "0.26",
+    contracts: [
+      "retrieval-service-v1",
+      "managed-catalog-v1",
+      "obsolete-semantic-surface-removal-v1",
     ],
   },
 ];

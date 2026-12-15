@@ -5,7 +5,7 @@ const session = {
   principalId: "00000000-0000-0000-0000-000000000013",
   username: "phase13-operator",
   compatibility: {
-    daemonBuildVersion: "0.26.0-phase13",
+    daemonBuildVersion: "0.27.0-phase13",
     apiContractId: "myceldb-semantic-refactoring-2.0",
     featureContractVersions: { retrieval: "search-v1", query: "query-resource-v1" },
     enabledServices: ["RetrievalService", "QueryService", "AdminRetrievalStorageService"],

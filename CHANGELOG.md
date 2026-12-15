@@ -6,14 +6,21 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+## [v0.27.0] - 2026-12-15
+
 ### Added
 
-- Added Search Profile catalog/version editing with immutable dependency evidence, side-effect-free validation review, explicit activation/deprecation/retirement/delete confirmations, typed profile execution and Explain, bounded continuations, and per-path/RRF/graph evidence rendering.
+- Added managed analyzer, embedding type/definition/set, index, inference catalog/profile/credential/authorization/budget/attempt, schema-plan, and Search Profile lifecycle workflows with typed validation and explicit confirmations.
+- Added exact lexical, vector, composed, and Search Profile retrieval pages with typed policies, bounded local continuation handling, Explain evidence, graph/RRF diagnostics, and sanitized structured errors.
+- Added read-only retrieval-storage inventory and planning plus validation apply, qualified lexical derived rebuild, operation status, cancellation, and fail-closed confirmation flows.
+- Added deterministic Phase 13 replacement-surface E2E coverage and real disposable-daemon Tauri `MockRuntime` IPC qualification.
 
 ### Changed
 
-- Access now uses only the authoritative managed inference control plane and durable inference attempts.
-- Automation profile selection now reads authoritative managed inference profiles; retired intelligence-access usage summaries are no longer presented.
+- Access uses only the authoritative managed inference control plane and durable inference attempts.
+- Automation profile selection reads authoritative managed inference profiles; retired intelligence-access usage summaries are no longer presented.
+- Updated Console package, Tauri bundle, and Rust bridge versions to 0.27.0 and pinned exact `mycel-sdk` source `f35b3b2bb4d4858dccf53c9ac545139095e7b2c8` in CI and macOS release builds.
+- Opaque cursors, digests, plan confirmations, revisions, preconditions, and provider-sensitive evidence remain inside the Rust/Tauri boundary unless explicitly projected through sanitized allowlists.
 
 ### Removed
 
@@ -22,7 +29,13 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ### Compatibility
 
-- This is the coordinated Phase 12 breaking UI line. Compatibility metadata remains on the last qualified release until Lab source-contract qualification completes.
+- This is the coordinated pre-v1 breaking UI line for Mycel daemon/API v0.27. v0.25 and v0.26 daemon lines are incompatible.
+- Operators must migrate to Retrieval, Search Profiles, Query/GQL `SEARCH`, managed inference, and retrieval-maintenance workflows before upgrading.
+- Ambiguous archive and authoritative embedding reset remain unsupported and are not exposed as executable Console operations.
+
+### Validation
+
+- Candidate validation must cover Jest, the production TypeScript/Vite build, Rust/Tauri tests, removed-surface checks, compatibility validation, deterministic Playwright replacement surfaces, and the bounded disposable-daemon live IPC contract. Packaged DMG publication and the Homebrew update remain separate release actions.
 
 ## [v0.26.0] - 2026-11-27
 

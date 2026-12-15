@@ -448,8 +448,37 @@ fn phase13_live_tauri_contract() {
             }
         }),
     );
-    fs::create_dir_all(data_dir.join("graphs").join(&space_id).join("semantic"))
-        .expect("create disposable ambiguous legacy fixture");
+    let vector_fixture = data_dir
+        .join("graphs")
+        .join(&space_id)
+        .join("domains")
+        .join(&domain_id)
+        .join("vectors");
+    let ambiguous_fixture = data_dir.join("graphs").join(&space_id).join("semantic");
+    let stale_items = stale_inspection["items"]
+        .as_array()
+        .expect("stale inspection items");
+    if !stale_items
+        .iter()
+        .any(|item| item["kind"] == "AuthoritativeVectorSegment")
+    {
+        fs::create_dir_all(&vector_fixture)
+            .expect("create disposable authoritative vector fixture");
+    } else if !stale_items
+        .iter()
+        .any(|item| item["classification"] == "AmbiguousLegacy")
+    {
+        fs::create_dir_all(&ambiguous_fixture).expect("create disposable ambiguous legacy fixture");
+    } else {
+        fs::remove_dir_all(
+            data_dir
+                .join("search")
+                .join("lexical")
+                .join(&space_id)
+                .join(&domain_id),
+        )
+        .expect("remove disposable derived fixture for stale-plan injection");
+    }
     let stale_error = invoke_err(
         &webview,
         "admin_apply_retrieval_storage_action",
@@ -524,15 +553,7 @@ fn phase13_live_tauri_contract() {
         "storage_ambiguous_archive_remains_unsupported_live",
     );
 
-    fs::create_dir_all(
-        data_dir
-            .join("graphs")
-            .join(&space_id)
-            .join("domains")
-            .join(&domain_id)
-            .join("vectors"),
-    )
-    .expect("create disposable authoritative vector fixture");
+    fs::create_dir_all(&vector_fixture).expect("create disposable authoritative vector fixture");
     let authoritative_inspection = invoke_ok(
         &webview,
         "admin_inspect_retrieval_storage",

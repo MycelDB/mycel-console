@@ -26,10 +26,12 @@ test("builds unique capability summaries from direct grants and effective capabi
 });
 
 test("derives role bundle capabilities for capability API gaps", () => {
-  expect(roleCapabilitySummaries(["inference_admin", "automation.admin", "semantic.admin"]).map((summary) => summary.capability)).toEqual(expect.arrayContaining([
+  expect(roleCapabilitySummaries(["inference_admin", "automation.admin", "space.editor"]).map((summary) => summary.capability)).toEqual(expect.arrayContaining([
     "inference.catalog.manage",
     "automation.manage",
-    "semantic.manage",
+    "retrieval.execute",
+    "embedding.set.read",
+    "derived.data.publish",
   ]));
 });
 

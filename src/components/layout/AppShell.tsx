@@ -9,13 +9,14 @@ import { ActivityPage } from "../../features/activity/ActivityPage";
 import { AccessPage } from "../../features/intelligence/access";
 import { ModelsPage } from "../../features/intelligence/models";
 import { AutomationsPage } from "../../features/intelligence/automations";
-import {
-  SemanticRuleEditorPage,
-  SemanticRulesPage,
-} from "../../features/intelligence/semantic";
+import { IndexesPage } from "../../features/intelligence/indexes/pages/IndexesPage";
 import { VectorStoresPage } from "../../features/intelligence/vector-stores";
-import { LexicalSearchPage } from "../../features/search";
+import { SearchProfilesPage } from "../../features/intelligence/search-profiles";
+import { ExactRetrievalPage } from "../../features/retrieval/pages/ExactRetrievalPage";
+import { SearchProfileRetrievalPage } from "../../features/retrieval/pages/SearchProfileRetrievalPage";
+import { RetrievalStoragePage } from "../../features/retrieval-storage";
 import { SpaceDetailPage, SpacesPage } from "../../features/spaces";
+import { UsagePage } from "../../features/usage";
 import { UserDetailPage, UsersPage } from "../../features/users";
 import { Text, themeClasses } from "../typography";
 import {
@@ -179,16 +180,59 @@ export function AppShell({
               element={<SpaceDetailPage principalContext={principalContext} />}
             />
             <Route
-              path="/search"
+              path="/intelligence/search-profiles"
               element={
                 <RequireCapabilities
                   principalContext={principalContext}
-                  requirements={[
-                    requirement("space.read"),
-                    requirement("domain.read"),
-                  ]}
+                  requirements={[requirement("search.profile.read")]}
                 >
-                  <LexicalSearchPage principalContext={principalContext} />
+                  <SearchProfilesPage principalContext={principalContext} />
+                </RequireCapabilities>
+              }
+            />
+            <Route
+              path="/intelligence/retrieval-storage"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("retrieval.storage.inspect")]}
+                >
+                  <RetrievalStoragePage principalContext={principalContext} />
+                </RequireCapabilities>
+              }
+            />
+            <Route
+              path="/retrieval"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("retrieval.execute")]}
+                >
+                  <ExactRetrievalPage principalContext={principalContext} />
+                </RequireCapabilities>
+              }
+            />
+            <Route
+              path="/retrieval/profiles"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("search.profile.execute")]}
+                >
+                  <SearchProfileRetrievalPage
+                    principalContext={principalContext}
+                  />
+                </RequireCapabilities>
+              }
+            />
+            <Route
+              path="/usage"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("usage.read")]}
+                >
+                  <UsagePage principalContext={principalContext} />
                 </RequireCapabilities>
               }
             />
@@ -252,6 +296,17 @@ export function AppShell({
               }
             />
             <Route
+              path="/intelligence/indexes"
+              element={
+                <RequireCapabilities
+                  principalContext={principalContext}
+                  requirements={[requirement("index.read")]}
+                >
+                  <IndexesPage principalContext={principalContext} />
+                </RequireCapabilities>
+              }
+            />
+            <Route
               path="/intelligence/vector-stores"
               element={
                 <RequireCapabilities
@@ -274,51 +329,6 @@ export function AppShell({
                   ]}
                 >
                   <AutomationsPage principalContext={principalContext} />
-                </RequireCapabilities>
-              }
-            />
-            <Route
-              path="/intelligence/semantic-rules"
-              element={
-                <RequireCapabilities
-                  principalContext={principalContext}
-                  requirements={[
-                    requirement("semantic.search"),
-                    requirement("space.read"),
-                    requirement("domain.read"),
-                  ]}
-                >
-                  <SemanticRulesPage principalContext={principalContext} />
-                </RequireCapabilities>
-              }
-            />
-            <Route
-              path="/intelligence/semantic-rules/new"
-              element={
-                <RequireCapabilities
-                  principalContext={principalContext}
-                  requirements={[
-                    requirement("semantic.search"),
-                    requirement("space.read"),
-                    requirement("domain.read"),
-                  ]}
-                >
-                  <SemanticRuleEditorPage mode="create" principalContext={principalContext} />
-                </RequireCapabilities>
-              }
-            />
-            <Route
-              path="/intelligence/semantic-rules/:ruleId"
-              element={
-                <RequireCapabilities
-                  principalContext={principalContext}
-                  requirements={[
-                    requirement("semantic.search"),
-                    requirement("space.read"),
-                    requirement("domain.read"),
-                  ]}
-                >
-                  <SemanticRuleEditorPage mode="edit" principalContext={principalContext} />
                 </RequireCapabilities>
               }
             />

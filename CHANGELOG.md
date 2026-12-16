@@ -6,6 +6,51 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+## [v0.27.0] - 2026-12-15
+
+### Added
+
+- Added managed analyzer, embedding type/definition/set, index, inference catalog/profile/credential/authorization/budget/attempt, schema-plan, and Search Profile lifecycle workflows with typed validation and explicit confirmations.
+- Added exact lexical, vector, composed, and Search Profile retrieval pages with typed policies, bounded local continuation handling, Explain evidence, graph/RRF diagnostics, and sanitized structured errors.
+- Added read-only retrieval-storage inventory and planning plus validation apply, qualified lexical derived rebuild, operation status, cancellation, and fail-closed confirmation flows.
+- Added deterministic Phase 13 replacement-surface E2E coverage and real disposable-daemon Tauri `MockRuntime` IPC qualification.
+
+### Changed
+
+- Access uses only the authoritative managed inference control plane and durable inference attempts.
+- Automation profile selection reads authoritative managed inference profiles; retired intelligence-access usage summaries are no longer presented.
+- Updated Console package, Tauri bundle, and Rust bridge versions to 0.27.0 and pinned exact `mycel-sdk` source `f35b3b2bb4d4858dccf53c9ac545139095e7b2c8` in CI and macOS release builds.
+- Opaque cursors, digests, plan confirmations, revisions, preconditions, and provider-sensitive evidence remain inside the Rust/Tauri boundary unless explicitly projected through sanitized allowlists.
+
+### Removed
+
+- Removed direct semantic and legacy lexical search pages, Semantic Rules routes, space semantic-maintenance panels, and their local types/tests.
+- Removed obsolete semantic, lexical-maintenance, semantic-maintenance, and intelligence-access Tauri commands without compatibility adapters.
+
+### Compatibility
+
+- This is the coordinated pre-v1 breaking UI line for Mycel daemon/API v0.27. v0.25 and v0.26 daemon lines are incompatible.
+- Operators must migrate to Retrieval, Search Profiles, Query/GQL `SEARCH`, managed inference, and retrieval-maintenance workflows before upgrading.
+- Ambiguous archive and authoritative embedding reset remain unsupported and are not exposed as executable Console operations.
+
+### Validation
+
+- Candidate validation must cover Jest, the production TypeScript/Vite build, Rust/Tauri tests, removed-surface checks, compatibility validation, deterministic Playwright replacement surfaces, and the bounded disposable-daemon live IPC contract. Packaged DMG publication and the Homebrew update remain separate release actions.
+
+## [v0.26.0] - 2026-11-27
+
+### Added
+
+- Added a read-only Usage operations page backed by the usage-accounting APIs introduced in v0.24 and present in the v0.25 contract. Operators can inspect space/domain usage snapshots, accounting health, quota-safe logical metrics, diagnostic-only observations, explicit reconciliation health checks, and evidence exports without adding usage-limit management UI.
+
+### Changed
+
+- Clarified `graph.logical_bytes` in the Usage page as quota-safe logical graph payload bytes and visually separated it from diagnostic physical graph store byte observations. These metrics do not represent billing or hard limits.
+
+### Compatibility
+
+- Targets Mycel daemon/API v0.26.x and pins the published Rust SDK `v0.26.0` at `f1ded3169da4ff73014fdaaa9355706c15a7b4d1` for both CI and macOS builds.
+
 ## [v0.25.1] - 2026-11-24
 
 ### Fixed

@@ -450,6 +450,11 @@ fn authentication_error(message: impl Into<String>) -> ConsoleCommandError {
         severity: "warning".to_string(),
         message: message.into(),
         detail: None,
+        reason: None,
+        domain: None,
+        retry_disposition: None,
+        metadata: None,
+        ..Default::default()
     }
 }
 
@@ -459,6 +464,11 @@ fn unavailable_error(message: impl Into<String>) -> ConsoleCommandError {
         severity: "warning".to_string(),
         message: message.into(),
         detail: None,
+        reason: None,
+        domain: None,
+        retry_disposition: None,
+        metadata: None,
+        ..Default::default()
     }
 }
 
@@ -468,6 +478,11 @@ fn response_error(message: impl Into<String>) -> ConsoleCommandError {
         severity: "error".to_string(),
         message: message.into(),
         detail: None,
+        reason: None,
+        domain: None,
+        retry_disposition: None,
+        metadata: None,
+        ..Default::default()
     }
 }
 

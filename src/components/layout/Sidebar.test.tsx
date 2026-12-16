@@ -37,9 +37,9 @@ test("renders main navigation links", () => {
     "Spaces",
     "Models",
     "Access",
-    "Vector stores",
+    "Embedding sets",
     "Automations",
-    "Semantic Rules",
+    "Usage",
     "Backups",
   ]) {
     expect(screen.getByRole("link", { name: label })).toBeInTheDocument();

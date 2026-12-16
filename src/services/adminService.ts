@@ -92,6 +92,41 @@ import type {
   PrincipalSession,
 } from "../types/auth";
 import type {
+  CancelRetrievalMaintenanceInput,
+  DeleteIndexInput,
+  IndexGenerationInfo,
+  IndexInfo,
+  IndexVersionInfo,
+  ListIndexGenerationsInput,
+  ListIndexesInput,
+  ListIndexVersionsInput,
+  ListRetrievalMaintenanceOperationsInput,
+  ManageIndexVersionInput,
+  RetrievalGenerationInput,
+  RetrievalMaintenanceInput,
+  RetrievalMaintenanceOperationInfo,
+  RetrievalMaintenanceStatusInfo,
+  RetrievalMaintenanceValidationInfo,
+} from "../types/indexes";
+import type {
+  ContinueExactRetrievalInput,
+  ContinueSearchProfileInput,
+  ExecuteExactRetrievalInput,
+  ExecuteSearchProfileInput,
+  ExplainRetrievalInfo,
+  RetrievalPageInfo,
+} from "../types/retrieval";
+import type {
+  CreateSearchProfileInput,
+  CreateSearchProfileVersionInput,
+  DeleteSearchProfileInput,
+  SearchProfileInfo,
+  SearchProfileScopeInput,
+  SearchProfileValidationInfo,
+  SearchProfileVersionActionInput,
+  SearchProfileVersionInfo,
+} from "../types/searchProfiles";
+import type {
   BlobAttachmentResponse,
   ClientQueryLoginInput,
   ClientQuerySessionInfo,
@@ -100,6 +135,8 @@ import type {
   ExecuteGqlResponse,
   ExecuteGqlScriptInput,
   ExecuteGqlScriptResponse,
+  ExplainGqlInput,
+  ExplainGqlResponse,
   ExecuteGraphQueryInput,
   ExecuteGraphQueryResponse,
 } from "../types/clientQuery";
@@ -121,96 +158,133 @@ import type {
 import type { ListDomainsInput, ListDomainsResponse } from "../types/domains";
 import type {
   ApplyInferencePackageResponse,
-  CreateCredentialGrantInput,
-  CreateCredentialInput,
-  CreateInferencePolicyInput,
-  CreateInferenceProfileInput,
-  CredentialGrantActionInput,
-  CredentialGrantResponse,
-  CredentialResponse,
-  CredentialStatusInput,
-  DeleteCredentialGrantResponse,
-  DeleteCredentialInput,
-  DeleteCredentialResponse,
-  DeleteInferencePolicyResponse,
+  CreatePhase3CredentialInput,
+  DeletePhase3CredentialInput,
+  DeletePhase3CredentialResponse,
   InferencePackageDocument,
-  InferencePolicyActionInput,
-  InferencePolicyResponse,
-  InferenceProfileActionInput,
-  InferenceProfileResponse,
-  ListCredentialGrantsInput,
-  ListCredentialGrantsResponse,
-  ListCredentialsInput,
-  ListCredentialsResponse,
   ListInferencePackagesInput,
   ListInferencePackagesResponse,
-  ListInferencePoliciesInput,
-  ListInferencePoliciesResponse,
-  ListInferenceProfilesInput,
-  ListInferenceProfilesResponse,
+  ListManagedInferenceAttemptsInput,
+  ListManagedInferenceAttemptsResponse,
   ListModelEndpointCapabilitiesInput,
   ListModelEndpointCapabilitiesResponse,
   ListModelEndpointsInput,
   ListModelEndpointsResponse,
   ListModelsInput,
   ListModelsResponse,
-  ListUsageEventsInput,
-  ListUsageEventsResponse,
   ListVectorStoresInput,
   ListVectorStoresResponse,
-  RotateCredentialInput,
-  SummarizeUsageInput,
-  SummarizeUsageResponse,
+  Phase3ControlPlaneInput,
+  Phase3ControlPlaneResponse,
+  Phase3CredentialSummary,
+  RotatePhase3CredentialInput,
+  SetPhase3CredentialStatusInput,
 } from "../types/inference";
 import type {
+  CreateManagedInferenceAuthorizationPolicyInput,
+  CreateManagedInferenceCredentialGrantInput,
+  ListManagedInferenceAuthorizationInput,
+  ManagedInferenceAuthorizationActionInput,
+  ManagedInferenceAuthorizationPolicyInfo,
+  ManagedInferenceCredentialGrantInfo,
+} from "../types/inferenceAuthorization";
+import type {
+  ActivateManagedInferenceBudgetVersionInput,
+  ActivateManagedInferenceBudgetVersionResponse,
+  CreateManagedInferenceBudgetInput,
+  CreateManagedInferenceBudgetVersionInput,
+  GetManagedInferenceBudgetUsageInput,
+  ListManagedInferenceBudgetsInput,
+  ManagedInferenceBudgetInfo,
+  ManagedInferenceBudgetUsageInfo,
+  ManagedInferenceBudgetVersionInfo,
+  ManagedInferenceBudgetVersionsInput,
+} from "../types/inferenceBudgets";
+import type {
+  CreateManagedInferenceCatalogResourceInput,
+  CreateManagedInferenceCatalogVersionInput,
+  ManageInferenceCatalogVersionInput,
+  ManagedInferenceCatalogMutationResponse,
+  ManagedInferenceCatalogResourceInfo,
+  ManagedInferenceCatalogScopeInput,
+  ManagedInferenceCatalogVersionInfo,
+  ManagedInferenceCatalogVersionsInput,
+} from "../types/inferenceCatalog";
+import type {
+  CreateManagedInferenceProfileInput,
+  CreateManagedInferenceProfileVersionInput,
+  DeleteManagedInferenceProfileInput,
+  InferenceProfileOperationInfo,
+  InferenceProfileUsageInfo,
+  ListManagedInferenceProfilesInput,
+  ManagedInferenceProfileInfo,
+  ManagedInferenceProfileUsageInput,
+  ManagedInferenceProfileVersionActionInput,
+  ManagedInferenceProfileVersionInfo,
+  ManagedInferenceProfileVersionMutationResponse,
+  ManagedInferenceProfileVersionsInput,
+} from "../types/inferenceProfiles";
+import type {
+  AnalyzerOperationInfo,
+  AnalyzerUsageInfo,
+  CreateManagedAnalyzerInput,
+  CreateManagedAnalyzerVersionInput,
+  DeleteManagedAnalyzerInput,
+  ListManagedAnalyzersInput,
+  ManagedAnalyzerInfo,
+  ManagedAnalyzerVersionActionInput,
+  ManagedAnalyzerVersionInfo,
+  ManagedAnalyzerVersionMutationResponse,
+  ManagedAnalyzerVersionsInput,
+  ManagedAnalyzerUsageInput,
+} from "../types/analyzers";
+import type {
+  CreateManagedEmbeddingDefinitionInput,
+  CreateManagedEmbeddingDefinitionVersionInput,
+  DeleteManagedEmbeddingDefinitionInput,
+  EmbeddingDefinitionOperationInfo,
+  EmbeddingDefinitionUsageInfo,
+  ListManagedEmbeddingDefinitionsInput,
+  ManagedEmbeddingDefinitionInfo,
+  ManagedEmbeddingDefinitionUsageInput,
+  ManagedEmbeddingDefinitionVersionActionInput,
+  ManagedEmbeddingDefinitionVersionInfo,
+  ManagedEmbeddingDefinitionVersionMutationResponse,
+  ManagedEmbeddingDefinitionVersionsInput,
+} from "../types/embeddingDefinitions";
+import type {
+  EmbeddingExportInfo,
+  EmbeddingScopeInput,
+  EmbeddingSetActionInput,
+  EmbeddingSetInfo,
+  ExportEmbeddingSetInput,
+  DerivedDataWorkInfo,
+  ListEmbeddingSetsInput,
+  StartDerivedEmbeddingUploadInput,
+  UploadEmbeddingBatchInput,
+} from "../types/embeddingSets";
+import type {
+  CreateManagedEmbeddingTypeInput,
+  EmbeddingTypeOperationInfo,
+  ListManagedEmbeddingTypesInput,
+  ManagedEmbeddingTypeActionInput,
+  ManagedEmbeddingTypeClaimInfo,
+  ManagedEmbeddingTypeClaimsInput,
+  ManagedEmbeddingTypeInfo,
+  ManagedEmbeddingTypeMutationResponse,
+  ReconcileManagedEmbeddingTypeClaimsInput,
+  UpdateManagedEmbeddingTypeInput,
+} from "../types/embeddingTypes";
+import type {
+  ApplyDomainSchemaPlanInput,
+  ApplyDomainSchemaPlanResponse,
   DeleteDomainSchemaInput,
   GetDomainSchemaInput,
   DomainSchemaInfo,
+  PlanDomainSchemaResponse,
+  SchemaDraftInput,
+  ValidateDomainSchemaResponse,
 } from "../types/schemas";
-import type {
-  LexicalIndexScopeInput,
-  LexicalIndexStatus,
-  LexicalSearchInput,
-  LexicalSearchResponse,
-  RebuildLexicalIndexInput,
-  RebuildLexicalIndexResponse,
-} from "../types/lexical";
-import type {
-  CreateSemanticRuleInput,
-  CreateSemanticRuleResponse,
-  DeleteSemanticRuleInput,
-  DeleteSemanticRuleResponse,
-  GetSemanticRuleInput,
-  GetSemanticRuleResponse,
-  ListSemanticRulesInput,
-  ListSemanticRulesResponse,
-  SemanticSearchInput,
-  SemanticSearchResponse,
-  SetSemanticRuleEnabledInput,
-  SetSemanticRuleEnabledResponse,
-  UpdateSemanticRuleInput,
-  UpdateSemanticRuleResponse,
-  ValidateSemanticRuleInput,
-  ValidateSemanticRuleResponse,
-} from "../types/semantic";
-import type {
-  AnalyzeSemanticDirtyWorkInput,
-  AnalyzeSemanticDirtyWorkResponse,
-  BackfillSemanticRuleInput,
-  BackfillSemanticRuleResponse,
-  GetSemanticMaintenanceStatusInput,
-  GetSemanticReliabilityStatusInput,
-  GetSemanticReliabilityStatusResponse,
-  ListSemanticMaintenanceWorkInput,
-  ListSemanticMaintenanceWorkResponse,
-  ProcessSemanticDirtyWorkInput,
-  ProcessSemanticDirtyWorkResponse,
-  RebuildSemanticRuleInput,
-  RebuildSemanticRuleResponse,
-  SemanticMaintenanceStatusInfo,
-  SemanticMaintenanceWorkActionInput,
-  SemanticMaintenanceWorkItemInfo,
-} from "../types/semanticMaintenance";
 import type {
   CreateSpaceInput,
   CreateSpaceResponse,
@@ -232,13 +306,38 @@ import type {
   RevokePrincipalSessionsResponse,
   SetPrincipalPasswordInput,
 } from "../types/users";
+import type {
+  BatchGetUsageInput,
+  BatchGetUsageResponseInfo,
+  GetUsageAccountingHealthInput,
+  GetUsageInput,
+  ListUsageInput,
+  ListUsageResponseInfo,
+  UsageAccountingHealthInfo,
+  UsageSnapshotInfo,
+} from "../types/usage";
 
 export const AUTH_EXPIRED_EVENT = "mycel-console:auth-expired";
 
 type InvokeArgs = Record<string, unknown>;
+type Phase13E2EInvoke = <T>(command: string, args?: InvokeArgs) => Promise<T>;
 
-async function invoke<T>(command: string, args?: InvokeArgs): Promise<T> {
+const PHASE13_E2E_QUERY = "phase13";
+const PHASE13_E2E_SESSION_KEY = "mycel-console:phase13-e2e";
+
+declare global {
+  interface Window {
+    __MYCEL_PHASE13_E2E_INVOKE__?: Phase13E2EInvoke;
+  }
+}
+
+export async function invokeAdminCommand<T>(
+  command: string,
+  args?: InvokeArgs,
+): Promise<T> {
   try {
+    const e2eInvoke = phase13E2EInvoke();
+    if (e2eInvoke) return await e2eInvoke<T>(command, args);
     return args === undefined
       ? await tauriInvoke<T>(command)
       : await tauriInvoke<T>(command, args);
@@ -252,6 +351,20 @@ async function invoke<T>(command: string, args?: InvokeArgs): Promise<T> {
     }
     throw err;
   }
+}
+
+const invoke = invokeAdminCommand;
+
+function phase13E2EInvoke(): Phase13E2EInvoke | undefined {
+  if (typeof window === "undefined") return undefined;
+  if (!["127.0.0.1", "localhost"].includes(window.location.hostname)) return undefined;
+  if (new URLSearchParams(window.location.search).get("e2e") === PHASE13_E2E_QUERY) {
+    window.sessionStorage.setItem(PHASE13_E2E_SESSION_KEY, "enabled");
+  }
+  if (window.sessionStorage.getItem(PHASE13_E2E_SESSION_KEY) !== "enabled") {
+    return undefined;
+  }
+  return window.__MYCEL_PHASE13_E2E_INVOKE__;
 }
 
 function shouldEmitAuthExpired(command: string, err: unknown): boolean {
@@ -310,11 +423,23 @@ export function normalizeAppError(
     const severity = appErrorSeverities.has(err.severity as AppErrorSeverity)
       ? (err.severity as AppErrorSeverity)
       : defaultSeverity(kind);
+    const structured = err as Partial<AppError>;
     return {
       kind,
       severity,
       message: nonEmptyString(err.message, fallback),
       detail: optionalString(err.detail),
+      reason: optionalString(structured.reason),
+      domain: optionalString(structured.domain),
+      retryDisposition: optionalString(structured.retryDisposition),
+      metadata: structured.metadata,
+      resourceType: optionalString(structured.resourceType),
+      resourceId: optionalString(structured.resourceId),
+      revision: optionalString(structured.revision),
+      retrieval: structured.retrieval,
+      limit: structured.limit,
+      inference: structured.inference,
+      storageCompatibility: structured.storageCompatibility,
     };
   }
   return {
@@ -405,13 +530,21 @@ export async function clientQueryLogout(): Promise<void> {
 }
 
 export async function getClientQuerySession(): Promise<ClientQuerySessionInfo | null> {
-  return invoke<ClientQuerySessionInfo | null>("admin_console_client_query_session");
+  return invoke<ClientQuerySessionInfo | null>(
+    "admin_console_client_query_session",
+  );
 }
 
 export async function executeGql(
   input: ExecuteGqlInput,
 ): Promise<ExecuteGqlResponse> {
   return invoke<ExecuteGqlResponse>("admin_console_execute_gql", { input });
+}
+
+export async function explainGql(
+  input: ExplainGqlInput,
+): Promise<ExplainGqlResponse> {
+  return invoke<ExplainGqlResponse>("admin_console_explain_gql", { input });
 }
 
 export async function executeGqlScript(
@@ -434,9 +567,12 @@ export async function executeGraphQuery(
 export async function createBlobAttachment(
   input: CreateBlobAttachmentInput,
 ): Promise<BlobAttachmentResponse> {
-  return invoke<BlobAttachmentResponse>("admin_console_create_blob_attachment", {
-    input,
-  });
+  return invoke<BlobAttachmentResponse>(
+    "admin_console_create_blob_attachment",
+    {
+      input,
+    },
+  );
 }
 
 export async function whoAmI(): Promise<PrincipalSession | null> {
@@ -729,6 +865,33 @@ export async function deleteSpace(
   return invoke<DeleteSpaceResponse>("admin_delete_space", { spaceId });
 }
 
+export async function getUsage(
+  input: GetUsageInput,
+): Promise<UsageSnapshotInfo> {
+  return invoke<UsageSnapshotInfo>("admin_get_usage", { input });
+}
+
+export async function batchGetUsage(
+  input: BatchGetUsageInput,
+): Promise<BatchGetUsageResponseInfo> {
+  return invoke<BatchGetUsageResponseInfo>("admin_batch_get_usage", { input });
+}
+
+export async function listUsage(
+  input: ListUsageInput = {},
+): Promise<ListUsageResponseInfo> {
+  return invoke<ListUsageResponseInfo>("admin_list_usage", { input });
+}
+
+export async function getUsageAccountingHealth(
+  input: GetUsageAccountingHealthInput = {},
+): Promise<UsageAccountingHealthInfo> {
+  return invoke<UsageAccountingHealthInfo>(
+    "admin_get_usage_accounting_health",
+    { input },
+  );
+}
+
 export async function listDomains(
   input: ListDomainsInput,
 ): Promise<ListDomainsResponse> {
@@ -739,6 +902,31 @@ export async function getDomainSchema(
   input: GetDomainSchemaInput,
 ): Promise<DomainSchemaInfo> {
   return invoke<DomainSchemaInfo>("admin_get_domain_schema", { input });
+}
+
+export async function validateDomainSchema(
+  input: SchemaDraftInput,
+): Promise<ValidateDomainSchemaResponse> {
+  return invoke<ValidateDomainSchemaResponse>("admin_validate_domain_schema", {
+    input,
+  });
+}
+
+export async function planDomainSchema(
+  input: SchemaDraftInput,
+): Promise<PlanDomainSchemaResponse> {
+  return invoke<PlanDomainSchemaResponse>("admin_plan_domain_schema", {
+    input,
+  });
+}
+
+export async function applyDomainSchemaPlan(
+  input: ApplyDomainSchemaPlanInput,
+): Promise<ApplyDomainSchemaPlanResponse> {
+  return invoke<ApplyDomainSchemaPlanResponse>(
+    "admin_apply_domain_schema_plan",
+    { input },
+  );
 }
 
 export async function deleteDomainSchema(
@@ -910,168 +1098,6 @@ export async function disableGraphAutomationBinding(
   );
 }
 
-export async function listSemanticRules(
-  input: ListSemanticRulesInput,
-): Promise<ListSemanticRulesResponse> {
-  return invoke<ListSemanticRulesResponse>("admin_list_semantic_rules", {
-    input,
-  });
-}
-
-export async function getSemanticRule(
-  input: GetSemanticRuleInput,
-): Promise<GetSemanticRuleResponse> {
-  return invoke<GetSemanticRuleResponse>("admin_get_semantic_rule", { input });
-}
-
-export async function validateSemanticRule(
-  input: ValidateSemanticRuleInput,
-): Promise<ValidateSemanticRuleResponse> {
-  return invoke<ValidateSemanticRuleResponse>("admin_validate_semantic_rule", {
-    input,
-  });
-}
-
-export async function createSemanticRule(
-  input: CreateSemanticRuleInput,
-): Promise<CreateSemanticRuleResponse> {
-  return invoke<CreateSemanticRuleResponse>("admin_create_semantic_rule", {
-    input,
-  });
-}
-
-export async function updateSemanticRule(
-  input: UpdateSemanticRuleInput,
-): Promise<UpdateSemanticRuleResponse> {
-  return invoke<UpdateSemanticRuleResponse>("admin_update_semantic_rule", {
-    input,
-  });
-}
-
-export async function setSemanticRuleEnabled(
-  input: SetSemanticRuleEnabledInput,
-): Promise<SetSemanticRuleEnabledResponse> {
-  return invoke<SetSemanticRuleEnabledResponse>(
-    "admin_set_semantic_rule_enabled",
-    { input },
-  );
-}
-
-export async function deleteSemanticRule(
-  input: DeleteSemanticRuleInput,
-): Promise<DeleteSemanticRuleResponse> {
-  return invoke<DeleteSemanticRuleResponse>("admin_delete_semantic_rule", {
-    input,
-  });
-}
-
-export async function semanticSearch(
-  input: SemanticSearchInput,
-): Promise<SemanticSearchResponse> {
-  return invoke<SemanticSearchResponse>("client_semantic_search", { input });
-}
-
-export async function lexicalSearch(
-  input: LexicalSearchInput,
-): Promise<LexicalSearchResponse> {
-  return invoke<LexicalSearchResponse>("client_lexical_search", { input });
-}
-
-export async function getLexicalIndexStatus(
-  input: LexicalIndexScopeInput,
-): Promise<LexicalIndexStatus> {
-  return invoke<LexicalIndexStatus>("client_get_lexical_index_status", { input });
-}
-
-export async function rebuildLexicalIndex(
-  input: RebuildLexicalIndexInput,
-): Promise<RebuildLexicalIndexResponse> {
-  return invoke<RebuildLexicalIndexResponse>("admin_rebuild_lexical_index", {
-    input,
-  });
-}
-
-export async function getSemanticMaintenanceStatus(
-  input: GetSemanticMaintenanceStatusInput,
-): Promise<SemanticMaintenanceStatusInfo> {
-  return invoke<SemanticMaintenanceStatusInfo>(
-    "admin_get_semantic_maintenance_status",
-    { input },
-  );
-}
-
-export async function getSemanticReliabilityStatus(
-  input: GetSemanticReliabilityStatusInput,
-): Promise<GetSemanticReliabilityStatusResponse> {
-  return invoke<GetSemanticReliabilityStatusResponse>(
-    "admin_get_semantic_reliability_status",
-    { input },
-  );
-}
-
-export async function rebuildSemanticRule(
-  input: RebuildSemanticRuleInput,
-): Promise<RebuildSemanticRuleResponse> {
-  try {
-    return await invoke<RebuildSemanticRuleResponse>("admin_rebuild_semantic_rule", { input });
-  } catch (err) {
-    throw normalizeAppError(err, "Failed to rebuild semantic rule");
-  }
-}
-
-export async function listSemanticMaintenanceWork(
-  input: ListSemanticMaintenanceWorkInput,
-): Promise<ListSemanticMaintenanceWorkResponse> {
-  return invoke<ListSemanticMaintenanceWorkResponse>(
-    "admin_list_semantic_maintenance_work",
-    { input },
-  );
-}
-
-export async function analyzeSemanticDirtyWork(
-  input: AnalyzeSemanticDirtyWorkInput,
-): Promise<AnalyzeSemanticDirtyWorkResponse> {
-  return invoke<AnalyzeSemanticDirtyWorkResponse>(
-    "admin_analyze_semantic_dirty_work",
-    { input },
-  );
-}
-
-export async function processSemanticDirtyWork(
-  input: ProcessSemanticDirtyWorkInput,
-): Promise<ProcessSemanticDirtyWorkResponse> {
-  return invoke<ProcessSemanticDirtyWorkResponse>(
-    "admin_process_semantic_dirty_work",
-    { input },
-  );
-}
-
-export async function backfillSemanticRule(
-  input: BackfillSemanticRuleInput,
-): Promise<BackfillSemanticRuleResponse> {
-  return invoke<BackfillSemanticRuleResponse>("admin_backfill_semantic_rule", {
-    input,
-  });
-}
-
-export async function retrySemanticMaintenanceWork(
-  input: SemanticMaintenanceWorkActionInput,
-): Promise<SemanticMaintenanceWorkItemInfo> {
-  return invoke<SemanticMaintenanceWorkItemInfo>(
-    "admin_retry_semantic_maintenance_work",
-    { input },
-  );
-}
-
-export async function cancelSemanticMaintenanceWork(
-  input: SemanticMaintenanceWorkActionInput,
-): Promise<SemanticMaintenanceWorkItemInfo> {
-  return invoke<SemanticMaintenanceWorkItemInfo>(
-    "admin_cancel_semantic_maintenance_work",
-    { input },
-  );
-}
-
 export async function createPrincipal(
   input: CreatePrincipalInput,
 ): Promise<PrincipalInfo> {
@@ -1139,13 +1165,17 @@ export async function listBackupRepositories(
 export async function createBackupRepository(
   input: BackupRepositoryInput,
 ): Promise<BackupRepositoryInfo> {
-  return invoke<BackupRepositoryInfo>("admin_create_backup_repository", { input });
+  return invoke<BackupRepositoryInfo>("admin_create_backup_repository", {
+    input,
+  });
 }
 
 export async function updateBackupRepository(
   input: BackupRepositoryInput,
 ): Promise<BackupRepositoryInfo> {
-  return invoke<BackupRepositoryInfo>("admin_update_backup_repository", { input });
+  return invoke<BackupRepositoryInfo>("admin_update_backup_repository", {
+    input,
+  });
 }
 
 export async function validateBackupRepository(
@@ -1169,9 +1199,12 @@ export async function deleteBackupRepository(
 export async function planRepositoryRetention(
   input: PlanRepositoryRetentionInput,
 ): Promise<RepositoryRetentionResponse> {
-  return invoke<RepositoryRetentionResponse>("admin_plan_repository_retention", {
-    input,
-  });
+  return invoke<RepositoryRetentionResponse>(
+    "admin_plan_repository_retention",
+    {
+      input,
+    },
+  );
 }
 
 export async function applyRepositoryRetention(
@@ -1215,9 +1248,12 @@ export async function getBackupOperation(
 export async function cancelBackupOperation(
   input: CancelBackupOperationInput,
 ): Promise<CancelBackupOperationResponse> {
-  return invoke<CancelBackupOperationResponse>("admin_cancel_backup_operation", {
-    input,
-  });
+  return invoke<CancelBackupOperationResponse>(
+    "admin_cancel_backup_operation",
+    {
+      input,
+    },
+  );
 }
 
 export async function listBackupOperations(
@@ -1297,162 +1333,740 @@ export async function applyInferencePackage(
   );
 }
 
-export async function listInferenceProfiles(
-  input: ListInferenceProfilesInput = {},
-): Promise<ListInferenceProfilesResponse> {
-  return invoke<ListInferenceProfilesResponse>(
-    "admin_list_inference_profiles",
+export async function listManagedInferenceAttempts(
+  input: ListManagedInferenceAttemptsInput = {},
+): Promise<ListManagedInferenceAttemptsResponse> {
+  return invoke<ListManagedInferenceAttemptsResponse>(
+    "admin_list_managed_inference_attempts",
     { input },
   );
 }
 
-export async function createInferenceProfile(
-  input: CreateInferenceProfileInput,
-): Promise<InferenceProfileResponse> {
-  return invoke<InferenceProfileResponse>("admin_create_inference_profile", {
-    input,
-  });
-}
-
-export async function setInferenceProfileEnabled(
-  input: InferenceProfileActionInput,
-): Promise<InferenceProfileResponse> {
-  return invoke<InferenceProfileResponse>(
-    "admin_set_inference_profile_enabled",
+export async function listManagedInferenceCredentialGrants(
+  input: ListManagedInferenceAuthorizationInput = {},
+): Promise<ManagedInferenceCredentialGrantInfo[]> {
+  return invoke<ManagedInferenceCredentialGrantInfo[]>(
+    "admin_list_managed_inference_credential_grants",
     { input },
   );
 }
 
-export async function deleteInferenceProfile(
-  input: InferenceProfileActionInput,
-): Promise<Record<string, string>> {
-  return invoke<Record<string, string>>("admin_delete_inference_profile", {
-    input,
-  });
-}
-
-export async function listInferenceCredentials(
-  input: ListCredentialsInput = {},
-): Promise<ListCredentialsResponse> {
-  return invoke<ListCredentialsResponse>("admin_list_inference_credentials", {
-    input,
-  });
-}
-
-export async function createInferenceCredential(
-  input: CreateCredentialInput,
-): Promise<CredentialResponse> {
-  return invoke<CredentialResponse>("admin_create_inference_credential", {
-    input,
-  });
-}
-
-export async function setInferenceCredentialStatus(
-  input: CredentialStatusInput,
-): Promise<CredentialResponse> {
-  return invoke<CredentialResponse>("admin_set_inference_credential_status", {
-    input,
-  });
-}
-
-export async function rotateInferenceCredential(
-  input: RotateCredentialInput,
-): Promise<CredentialResponse> {
-  return invoke<CredentialResponse>("admin_rotate_inference_credential", {
-    input,
-  });
-}
-
-export async function deleteInferenceCredential(
-  input: DeleteCredentialInput,
-): Promise<DeleteCredentialResponse> {
-  return invoke<DeleteCredentialResponse>("admin_delete_inference_credential", {
-    input,
-  });
-}
-
-export async function listInferenceCredentialGrants(
-  input: ListCredentialGrantsInput,
-): Promise<ListCredentialGrantsResponse> {
-  return invoke<ListCredentialGrantsResponse>(
-    "admin_list_inference_credential_grants",
+export async function createManagedInferenceCredentialGrant(
+  input: CreateManagedInferenceCredentialGrantInput,
+): Promise<ManagedInferenceCredentialGrantInfo> {
+  return invoke<ManagedInferenceCredentialGrantInfo>(
+    "admin_create_managed_inference_credential_grant",
     { input },
   );
 }
 
-export async function createInferenceCredentialGrant(
-  input: CreateCredentialGrantInput,
-): Promise<CredentialGrantResponse> {
-  return invoke<CredentialGrantResponse>(
-    "admin_create_inference_credential_grant",
+export async function revokeManagedInferenceCredentialGrant(
+  input: ManagedInferenceAuthorizationActionInput,
+): Promise<ManagedInferenceCredentialGrantInfo> {
+  return invoke<ManagedInferenceCredentialGrantInfo>(
+    "admin_revoke_managed_inference_credential_grant",
     { input },
   );
 }
 
-export async function expireInferenceCredentialGrant(
-  input: CredentialGrantActionInput,
-): Promise<CredentialGrantResponse> {
-  return invoke<CredentialGrantResponse>(
-    "admin_expire_inference_credential_grant",
+export async function listManagedInferenceAuthorizationPolicies(
+  input: ListManagedInferenceAuthorizationInput = {},
+): Promise<ManagedInferenceAuthorizationPolicyInfo[]> {
+  return invoke<ManagedInferenceAuthorizationPolicyInfo[]>(
+    "admin_list_managed_inference_authorization_policies",
     { input },
   );
 }
 
-export async function deleteInferenceCredentialGrant(
-  input: CredentialGrantActionInput,
-): Promise<DeleteCredentialGrantResponse> {
-  return invoke<DeleteCredentialGrantResponse>(
-    "admin_delete_inference_credential_grant",
+export async function createManagedInferenceAuthorizationPolicy(
+  input: CreateManagedInferenceAuthorizationPolicyInput,
+): Promise<ManagedInferenceAuthorizationPolicyInfo> {
+  return invoke<ManagedInferenceAuthorizationPolicyInfo>(
+    "admin_create_managed_inference_authorization_policy",
     { input },
   );
 }
 
-export async function listInferencePolicies(
-  input: ListInferencePoliciesInput,
-): Promise<ListInferencePoliciesResponse> {
-  return invoke<ListInferencePoliciesResponse>(
-    "admin_list_inference_policies",
+export async function expireManagedInferenceAuthorizationPolicy(
+  input: ManagedInferenceAuthorizationActionInput,
+): Promise<ManagedInferenceAuthorizationPolicyInfo> {
+  return invoke<ManagedInferenceAuthorizationPolicyInfo>(
+    "admin_expire_managed_inference_authorization_policy",
     { input },
   );
 }
 
-export async function createInferencePolicy(
-  input: CreateInferencePolicyInput,
-): Promise<InferencePolicyResponse> {
-  return invoke<InferencePolicyResponse>("admin_create_inference_policy", {
+export async function listManagedInferenceBudgets(
+  input: ListManagedInferenceBudgetsInput = {},
+): Promise<ManagedInferenceBudgetInfo[]> {
+  return invoke<ManagedInferenceBudgetInfo[]>(
+    "admin_list_managed_inference_budgets",
+    { input },
+  );
+}
+
+export async function createManagedInferenceBudget(
+  input: CreateManagedInferenceBudgetInput,
+): Promise<ManagedInferenceBudgetInfo> {
+  return invoke<ManagedInferenceBudgetInfo>(
+    "admin_create_managed_inference_budget",
+    { input },
+  );
+}
+
+export async function listManagedInferenceBudgetVersions(
+  input: ManagedInferenceBudgetVersionsInput,
+): Promise<ManagedInferenceBudgetVersionInfo[]> {
+  return invoke<ManagedInferenceBudgetVersionInfo[]>(
+    "admin_list_managed_inference_budget_versions",
+    { input },
+  );
+}
+
+export async function createManagedInferenceBudgetVersion(
+  input: CreateManagedInferenceBudgetVersionInput,
+): Promise<ManagedInferenceBudgetVersionInfo> {
+  return invoke<ManagedInferenceBudgetVersionInfo>(
+    "admin_create_managed_inference_budget_version",
+    { input },
+  );
+}
+
+export async function activateManagedInferenceBudgetVersion(
+  input: ActivateManagedInferenceBudgetVersionInput,
+): Promise<ActivateManagedInferenceBudgetVersionResponse> {
+  return invoke<ActivateManagedInferenceBudgetVersionResponse>(
+    "admin_activate_managed_inference_budget_version",
+    { input },
+  );
+}
+
+export async function getManagedInferenceBudgetUsage(
+  input: GetManagedInferenceBudgetUsageInput,
+): Promise<ManagedInferenceBudgetUsageInfo> {
+  return invoke<ManagedInferenceBudgetUsageInfo>(
+    "admin_get_managed_inference_budget_usage",
+    { input },
+  );
+}
+
+export async function listManagedInferenceCatalogResources(
+  input: ManagedInferenceCatalogScopeInput,
+): Promise<ManagedInferenceCatalogResourceInfo[]> {
+  return invoke<ManagedInferenceCatalogResourceInfo[]>(
+    "admin_list_managed_inference_catalog_resources",
+    { input },
+  );
+}
+
+export async function createManagedInferenceCatalogResource(
+  input: CreateManagedInferenceCatalogResourceInput,
+): Promise<ManagedInferenceCatalogMutationResponse> {
+  return invoke<ManagedInferenceCatalogMutationResponse>(
+    "admin_create_managed_inference_catalog_resource",
+    { input },
+  );
+}
+
+export async function listManagedInferenceCatalogVersions(
+  input: ManagedInferenceCatalogVersionsInput,
+): Promise<ManagedInferenceCatalogVersionInfo[]> {
+  return invoke<ManagedInferenceCatalogVersionInfo[]>(
+    "admin_list_managed_inference_catalog_versions",
+    { input },
+  );
+}
+
+export async function createManagedInferenceCatalogVersion(
+  input: CreateManagedInferenceCatalogVersionInput,
+): Promise<ManagedInferenceCatalogVersionInfo> {
+  return invoke<ManagedInferenceCatalogVersionInfo>(
+    "admin_create_managed_inference_catalog_version",
+    { input },
+  );
+}
+
+export async function manageInferenceCatalogVersion(
+  input: ManageInferenceCatalogVersionInput,
+): Promise<ManagedInferenceCatalogMutationResponse> {
+  return invoke<ManagedInferenceCatalogMutationResponse>(
+    "admin_manage_inference_catalog_version",
+    { input },
+  );
+}
+
+export async function listManagedInferenceProfiles(
+  input: ListManagedInferenceProfilesInput = {},
+): Promise<ManagedInferenceProfileInfo[]> {
+  return invoke<ManagedInferenceProfileInfo[]>(
+    "admin_list_managed_inference_profiles",
+    { input },
+  );
+}
+
+export async function createManagedInferenceProfile(
+  input: CreateManagedInferenceProfileInput,
+): Promise<ManagedInferenceProfileInfo> {
+  return invoke<ManagedInferenceProfileInfo>(
+    "admin_create_managed_inference_profile",
+    { input },
+  );
+}
+
+export async function listManagedInferenceProfileVersions(
+  input: ManagedInferenceProfileVersionsInput,
+): Promise<ManagedInferenceProfileVersionInfo[]> {
+  return invoke<ManagedInferenceProfileVersionInfo[]>(
+    "admin_list_managed_inference_profile_versions",
+    { input },
+  );
+}
+
+export async function createManagedInferenceProfileVersion(
+  input: CreateManagedInferenceProfileVersionInput,
+): Promise<ManagedInferenceProfileVersionInfo> {
+  return invoke<ManagedInferenceProfileVersionInfo>(
+    "admin_create_managed_inference_profile_version",
+    { input },
+  );
+}
+
+export async function manageInferenceProfileVersionLifecycle(
+  input: ManagedInferenceProfileVersionActionInput,
+): Promise<ManagedInferenceProfileVersionMutationResponse> {
+  return invoke<ManagedInferenceProfileVersionMutationResponse>(
+    "admin_manage_inference_profile_version_lifecycle",
+    { input },
+  );
+}
+
+export async function deleteManagedInferenceProfile(
+  input: DeleteManagedInferenceProfileInput,
+): Promise<InferenceProfileOperationInfo> {
+  return invoke<InferenceProfileOperationInfo>(
+    "admin_delete_managed_inference_profile",
+    { input },
+  );
+}
+
+export async function listManagedInferenceProfileUsage(
+  input: ManagedInferenceProfileUsageInput,
+): Promise<InferenceProfileUsageInfo[]> {
+  return invoke<InferenceProfileUsageInfo[]>(
+    "admin_list_managed_inference_profile_usage",
+    { input },
+  );
+}
+
+export async function listManagedAnalyzers(
+  input: ListManagedAnalyzersInput,
+): Promise<ManagedAnalyzerInfo[]> {
+  return invoke<ManagedAnalyzerInfo[]>("admin_list_managed_analyzers", {
     input,
   });
 }
 
-export async function expireInferencePolicy(
-  input: InferencePolicyActionInput,
-): Promise<InferencePolicyResponse> {
-  return invoke<InferencePolicyResponse>("admin_expire_inference_policy", {
+export async function createManagedAnalyzer(
+  input: CreateManagedAnalyzerInput,
+): Promise<ManagedAnalyzerInfo> {
+  return invoke<ManagedAnalyzerInfo>("admin_create_managed_analyzer", {
     input,
   });
 }
 
-export async function deleteInferencePolicy(
-  input: InferencePolicyActionInput,
-): Promise<DeleteInferencePolicyResponse> {
-  return invoke<DeleteInferencePolicyResponse>(
-    "admin_delete_inference_policy",
+export async function listManagedAnalyzerVersions(
+  input: ManagedAnalyzerVersionsInput,
+): Promise<ManagedAnalyzerVersionInfo[]> {
+  return invoke<ManagedAnalyzerVersionInfo[]>(
+    "admin_list_managed_analyzer_versions",
     { input },
   );
 }
 
-export async function listInferenceUsageEvents(
-  input: ListUsageEventsInput,
-): Promise<ListUsageEventsResponse> {
-  return invoke<ListUsageEventsResponse>("admin_list_inference_usage_events", {
+export async function createManagedAnalyzerVersion(
+  input: CreateManagedAnalyzerVersionInput,
+): Promise<ManagedAnalyzerVersionInfo> {
+  return invoke<ManagedAnalyzerVersionInfo>(
+    "admin_create_managed_analyzer_version",
+    { input },
+  );
+}
+
+export async function manageAnalyzerVersionLifecycle(
+  input: ManagedAnalyzerVersionActionInput,
+): Promise<ManagedAnalyzerVersionMutationResponse> {
+  return invoke<ManagedAnalyzerVersionMutationResponse>(
+    "admin_manage_analyzer_version_lifecycle",
+    { input },
+  );
+}
+
+export async function deleteManagedAnalyzer(
+  input: DeleteManagedAnalyzerInput,
+): Promise<AnalyzerOperationInfo> {
+  return invoke<AnalyzerOperationInfo>("admin_delete_managed_analyzer", {
     input,
   });
 }
 
-export async function summarizeInferenceUsage(
-  input: SummarizeUsageInput,
-): Promise<SummarizeUsageResponse> {
-  return invoke<SummarizeUsageResponse>("admin_summarize_inference_usage", {
+export async function listManagedAnalyzerUsage(
+  input: ManagedAnalyzerUsageInput,
+): Promise<AnalyzerUsageInfo[]> {
+  return invoke<AnalyzerUsageInfo[]>("admin_list_managed_analyzer_usage", {
     input,
   });
+}
+
+export async function listManagedEmbeddingDefinitions(
+  input: ListManagedEmbeddingDefinitionsInput,
+): Promise<ManagedEmbeddingDefinitionInfo[]> {
+  return invoke<ManagedEmbeddingDefinitionInfo[]>(
+    "admin_list_managed_embedding_definitions",
+    { input },
+  );
+}
+
+export async function createManagedEmbeddingDefinition(
+  input: CreateManagedEmbeddingDefinitionInput,
+): Promise<ManagedEmbeddingDefinitionInfo> {
+  return invoke<ManagedEmbeddingDefinitionInfo>(
+    "admin_create_managed_embedding_definition",
+    { input },
+  );
+}
+
+export async function listManagedEmbeddingDefinitionVersions(
+  input: ManagedEmbeddingDefinitionVersionsInput,
+): Promise<ManagedEmbeddingDefinitionVersionInfo[]> {
+  return invoke<ManagedEmbeddingDefinitionVersionInfo[]>(
+    "admin_list_managed_embedding_definition_versions",
+    { input },
+  );
+}
+
+export async function createManagedEmbeddingDefinitionVersion(
+  input: CreateManagedEmbeddingDefinitionVersionInput,
+): Promise<ManagedEmbeddingDefinitionVersionInfo> {
+  return invoke<ManagedEmbeddingDefinitionVersionInfo>(
+    "admin_create_managed_embedding_definition_version",
+    { input },
+  );
+}
+
+export async function manageEmbeddingDefinitionVersionLifecycle(
+  input: ManagedEmbeddingDefinitionVersionActionInput,
+): Promise<ManagedEmbeddingDefinitionVersionMutationResponse> {
+  return invoke<ManagedEmbeddingDefinitionVersionMutationResponse>(
+    "admin_manage_embedding_definition_version_lifecycle",
+    { input },
+  );
+}
+
+export async function deleteManagedEmbeddingDefinition(
+  input: DeleteManagedEmbeddingDefinitionInput,
+): Promise<EmbeddingDefinitionOperationInfo> {
+  return invoke<EmbeddingDefinitionOperationInfo>(
+    "admin_delete_managed_embedding_definition",
+    { input },
+  );
+}
+
+export async function listManagedEmbeddingDefinitionUsage(
+  input: ManagedEmbeddingDefinitionUsageInput,
+): Promise<EmbeddingDefinitionUsageInfo[]> {
+  return invoke<EmbeddingDefinitionUsageInfo[]>(
+    "admin_list_managed_embedding_definition_usage",
+    { input },
+  );
+}
+
+export async function listEmbeddingSets(
+  input: ListEmbeddingSetsInput,
+): Promise<EmbeddingSetInfo[]> {
+  return invoke<EmbeddingSetInfo[]>("client_list_embedding_sets", { input });
+}
+
+export async function listDerivedDataWork(
+  input: EmbeddingScopeInput,
+): Promise<DerivedDataWorkInfo[]> {
+  return invoke<DerivedDataWorkInfo[]>("client_list_derived_data_work", {
+    input,
+  });
+}
+
+export async function startDerivedEmbeddingUpload(
+  input: StartDerivedEmbeddingUploadInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_start_derived_embedding_upload", {
+    input,
+  });
+}
+
+export async function uploadEmbeddingBatch(
+  input: UploadEmbeddingBatchInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_upload_embedding_batch", { input });
+}
+
+export async function finalizeEmbeddingSet(
+  input: EmbeddingSetActionInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_finalize_embedding_set", { input });
+}
+
+export async function publishEmbeddingSet(
+  input: EmbeddingSetActionInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_publish_embedding_set", { input });
+}
+
+export async function abortEmbeddingSet(
+  input: EmbeddingSetActionInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_abort_embedding_set", { input });
+}
+
+export async function deleteEmbeddingSet(
+  input: EmbeddingSetActionInput,
+): Promise<EmbeddingSetInfo> {
+  return invoke<EmbeddingSetInfo>("client_delete_embedding_set", { input });
+}
+
+export async function exportEmbeddingSet(
+  input: ExportEmbeddingSetInput,
+): Promise<EmbeddingExportInfo> {
+  return invoke<EmbeddingExportInfo>("client_export_embedding_set", { input });
+}
+
+export async function listManagedEmbeddingTypes(
+  input: ListManagedEmbeddingTypesInput = {},
+): Promise<ManagedEmbeddingTypeInfo[]> {
+  return invoke<ManagedEmbeddingTypeInfo[]>(
+    "admin_list_managed_embedding_types",
+    { input },
+  );
+}
+
+export async function createManagedEmbeddingType(
+  input: CreateManagedEmbeddingTypeInput,
+): Promise<ManagedEmbeddingTypeInfo> {
+  return invoke<ManagedEmbeddingTypeInfo>(
+    "admin_create_managed_embedding_type",
+    { input },
+  );
+}
+
+export async function updateManagedEmbeddingType(
+  input: UpdateManagedEmbeddingTypeInput,
+): Promise<ManagedEmbeddingTypeInfo> {
+  return invoke<ManagedEmbeddingTypeInfo>(
+    "admin_update_managed_embedding_type",
+    { input },
+  );
+}
+
+export async function manageEmbeddingTypeLifecycle(
+  input: ManagedEmbeddingTypeActionInput,
+): Promise<ManagedEmbeddingTypeMutationResponse> {
+  return invoke<ManagedEmbeddingTypeMutationResponse>(
+    "admin_manage_embedding_type_lifecycle",
+    { input },
+  );
+}
+
+export async function listManagedEmbeddingTypeClaims(
+  input: ManagedEmbeddingTypeClaimsInput,
+): Promise<ManagedEmbeddingTypeClaimInfo[]> {
+  return invoke<ManagedEmbeddingTypeClaimInfo[]>(
+    "admin_list_managed_embedding_type_claims",
+    { input },
+  );
+}
+
+export async function reconcileManagedEmbeddingTypeClaims(
+  input: ReconcileManagedEmbeddingTypeClaimsInput,
+): Promise<EmbeddingTypeOperationInfo> {
+  return invoke<EmbeddingTypeOperationInfo>(
+    "admin_reconcile_managed_embedding_type_claims",
+    { input },
+  );
+}
+
+export async function getPhase3ControlPlane(
+  input: Phase3ControlPlaneInput = {},
+): Promise<Phase3ControlPlaneResponse> {
+  return invoke<Phase3ControlPlaneResponse>("admin_get_phase3_control_plane", {
+    input,
+  });
+}
+
+export async function createPhase3Credential(
+  input: CreatePhase3CredentialInput,
+): Promise<Phase3CredentialSummary> {
+  return invoke<Phase3CredentialSummary>("admin_create_phase3_credential", {
+    input,
+  });
+}
+
+export async function rotatePhase3Credential(
+  input: RotatePhase3CredentialInput,
+): Promise<Phase3CredentialSummary> {
+  return invoke<Phase3CredentialSummary>("admin_rotate_phase3_credential", {
+    input,
+  });
+}
+
+export async function setPhase3CredentialStatus(
+  input: SetPhase3CredentialStatusInput,
+): Promise<Phase3CredentialSummary> {
+  return invoke<Phase3CredentialSummary>("admin_set_phase3_credential_status", {
+    input,
+  });
+}
+
+export async function deletePhase3Credential(
+  input: DeletePhase3CredentialInput,
+): Promise<DeletePhase3CredentialResponse> {
+  return invoke<DeletePhase3CredentialResponse>(
+    "admin_delete_phase3_credential",
+    {
+      input,
+    },
+  );
+}
+
+export async function listIndexes(
+  input: ListIndexesInput,
+): Promise<IndexInfo[]> {
+  return invoke<IndexInfo[]>("admin_list_indexes", { input });
+}
+
+export async function listIndexVersions(
+  input: ListIndexVersionsInput,
+): Promise<IndexVersionInfo[]> {
+  return invoke<IndexVersionInfo[]>("admin_list_index_versions", { input });
+}
+
+export async function listIndexGenerations(
+  input: ListIndexGenerationsInput,
+): Promise<IndexGenerationInfo[]> {
+  return invoke<IndexGenerationInfo[]>("admin_list_index_generations", {
+    input,
+  });
+}
+
+export async function manageIndexVersion(
+  input: ManageIndexVersionInput,
+): Promise<IndexVersionInfo> {
+  return invoke<IndexVersionInfo>("admin_manage_index_version", { input });
+}
+
+export async function deleteIndex(
+  input: DeleteIndexInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>("admin_delete_index", {
+    input,
+  });
+}
+
+export async function inspectRetrievalMaintenance(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceStatusInfo> {
+  return invoke<RetrievalMaintenanceStatusInfo>(
+    "admin_inspect_retrieval_maintenance",
+    { input },
+  );
+}
+
+export async function validateRetrievalMaintenance(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceValidationInfo> {
+  return invoke<RetrievalMaintenanceValidationInfo>(
+    "admin_validate_retrieval_maintenance",
+    { input },
+  );
+}
+
+export async function startRetrievalRebuild(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_retrieval_rebuild",
+    {
+      input,
+    },
+  );
+}
+
+export async function startRetrievalCompaction(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_retrieval_compaction",
+    { input },
+  );
+}
+
+export async function startManagedEmbeddingGeneration(
+  input: RetrievalGenerationInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_managed_embedding_generation",
+    { input },
+  );
+}
+
+export async function startEmbeddingBackfill(
+  input: RetrievalGenerationInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_embedding_backfill",
+    { input },
+  );
+}
+
+export async function startRetrievalReconciliation(
+  input: RetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_start_retrieval_reconciliation",
+    { input },
+  );
+}
+
+export async function listRetrievalMaintenanceOperations(
+  input: ListRetrievalMaintenanceOperationsInput,
+): Promise<RetrievalMaintenanceOperationInfo[]> {
+  return invoke<RetrievalMaintenanceOperationInfo[]>(
+    "admin_list_retrieval_maintenance_operations",
+    { input },
+  );
+}
+
+export async function retryRetrievalMaintenanceOperation(
+  input: CancelRetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_retry_retrieval_maintenance_operation",
+    { input },
+  );
+}
+
+export async function getRetrievalMaintenanceOperation(
+  input: CancelRetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_get_retrieval_maintenance_operation",
+    { input },
+  );
+}
+
+export async function cancelRetrievalMaintenanceOperation(
+  input: CancelRetrievalMaintenanceInput,
+): Promise<RetrievalMaintenanceOperationInfo> {
+  return invoke<RetrievalMaintenanceOperationInfo>(
+    "admin_cancel_retrieval_maintenance_operation",
+    { input },
+  );
+}
+
+export async function executeExactRetrieval(
+  input: ExecuteExactRetrievalInput,
+): Promise<RetrievalPageInfo> {
+  return invoke<RetrievalPageInfo>("client_execute_exact_retrieval", { input });
+}
+
+export async function continueExactRetrieval(
+  input: ContinueExactRetrievalInput,
+): Promise<RetrievalPageInfo> {
+  return invoke<RetrievalPageInfo>("client_continue_exact_retrieval", {
+    input,
+  });
+}
+
+export async function cancelExactRetrieval(
+  input: ContinueExactRetrievalInput,
+): Promise<void> {
+  return invoke<void>("client_cancel_exact_retrieval", { input });
+}
+
+export async function explainExactRetrieval(
+  input: ExecuteExactRetrievalInput,
+): Promise<ExplainRetrievalInfo> {
+  return invoke<ExplainRetrievalInfo>("client_explain_exact_retrieval", {
+    input,
+  });
+}
+
+export async function executeSearchProfile(
+  input: ExecuteSearchProfileInput,
+): Promise<RetrievalPageInfo> {
+  return invoke<RetrievalPageInfo>("client_execute_search_profile", { input });
+}
+export async function continueSearchProfile(
+  input: ContinueSearchProfileInput,
+): Promise<RetrievalPageInfo> {
+  return invoke<RetrievalPageInfo>("client_continue_search_profile", { input });
+}
+export async function cancelSearchProfile(
+  input: ContinueSearchProfileInput,
+): Promise<void> {
+  return invoke<void>("client_cancel_search_profile", { input });
+}
+export async function explainSearchProfile(
+  input: ExecuteSearchProfileInput,
+): Promise<ExplainRetrievalInfo> {
+  return invoke<ExplainRetrievalInfo>("client_explain_search_profile", {
+    input,
+  });
+}
+
+export async function listSearchProfiles(
+  input: SearchProfileScopeInput,
+): Promise<SearchProfileInfo[]> {
+  return invoke<SearchProfileInfo[]>("admin_list_search_profiles", { input });
+}
+export async function listSearchProfileVersions(
+  input: SearchProfileScopeInput,
+  searchProfileId: string,
+): Promise<SearchProfileVersionInfo[]> {
+  return invoke<SearchProfileVersionInfo[]>(
+    "admin_list_search_profile_versions",
+    { input, searchProfileId },
+  );
+}
+export async function createSearchProfile(
+  input: CreateSearchProfileInput,
+): Promise<SearchProfileInfo> {
+  return invoke<SearchProfileInfo>("admin_create_search_profile", { input });
+}
+export async function createSearchProfileVersion(
+  input: CreateSearchProfileVersionInput,
+): Promise<SearchProfileVersionInfo> {
+  return invoke<SearchProfileVersionInfo>(
+    "admin_create_search_profile_version",
+    { input },
+  );
+}
+export async function validateSearchProfileVersion(
+  input: SearchProfileScopeInput,
+  searchProfileVersionId: string,
+): Promise<SearchProfileValidationInfo> {
+  return invoke<SearchProfileValidationInfo>(
+    "admin_validate_search_profile_version",
+    { input, searchProfileVersionId },
+  );
+}
+export async function manageSearchProfileVersion(
+  input: SearchProfileVersionActionInput,
+): Promise<SearchProfileVersionInfo> {
+  return invoke<SearchProfileVersionInfo>(
+    "admin_manage_search_profile_version",
+    { input },
+  );
+}
+export async function deleteSearchProfile(
+  input: DeleteSearchProfileInput,
+): Promise<SearchProfileInfo> {
+  return invoke<SearchProfileInfo>("admin_delete_search_profile", { input });
 }

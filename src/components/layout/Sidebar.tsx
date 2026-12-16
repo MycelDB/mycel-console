@@ -27,7 +27,7 @@ type IconKey =
   | "principals"
   | "models"
   | "automations"
-  | "semantic"
+  | "usage"
   | "cluster"
   | "backups";
 
@@ -61,12 +61,7 @@ const navIconPaths: Record<IconKey, string[]> = {
     "M8.7 15.3l-2.1 2.1",
     "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   ],
-  semantic: [
-    "M12 4a4 4 0 0 0-4 4c0 1.2.5 2.3 1.4A4 4 0 0 0 8 17h8a4 4 0 0 0-.3-7.6A4 4 0 0 0 12 4Z",
-    "M9 17v3",
-    "M15 17v3",
-    "M9 20h6",
-  ],
+  usage: ["M5 19V9", "M12 19V5", "M19 19v-7", "M4 19h16"],
   cluster: [
     "M6 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
     "M18 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",

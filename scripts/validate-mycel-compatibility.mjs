@@ -6,6 +6,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 const manifest = JSON.parse(read(".release/mycel-compatibility.json"));
 const packageJson = JSON.parse(read("package.json"));
+const packageLock = JSON.parse(read("package-lock.json"));
+const tauriConfig = JSON.parse(read("src-tauri/tauri.conf.json"));
 const cargoToml = read("src-tauri/Cargo.toml");
 const workflow = read(".github/workflows/ci.yml");
 const releaseWorkflow = read(".github/workflows/release-macos-dmg.yml");
@@ -29,12 +31,12 @@ if (JSON.stringify(actualManifestKeys) !== JSON.stringify(expectedManifestKeys))
 }
 
 const expected = {
-  consoleVersion: "0.25.1",
-  consoleRelease: "v0.25.1",
-  consoleSource: "04900359bc75df025a35519e80871e24804ca7a2",
-  rustSdkVersion: "0.25.0",
-  rustSdkSource: "e0499e4aa11fc36cee4a2e34063ea762893ed1ef",
-  apiLine: "0.25",
+  consoleVersion: "0.27.0",
+  consoleRelease: "v0.27.0",
+  consoleSource: "17eb720e7986fc17485099c3d6eaac113db3d555",
+  rustSdkVersion: "0.27.0",
+  rustSdkSource: "f35b3b2bb4d4858dccf53c9ac545139095e7b2c8",
+  apiLine: "0.27",
 };
 
 if (manifest.schema_version !== 1) errors.push(`schema_version=${manifest.schema_version}`);
@@ -80,6 +82,22 @@ const expectedIncompatible = [
       "deployment-wide-backup-api-v1",
     ],
   },
+  {
+    line: "0.25",
+    contracts: [
+      "retrieval-service-v1",
+      "managed-catalog-v1",
+      "obsolete-semantic-surface-removal-v1",
+    ],
+  },
+  {
+    line: "0.26",
+    contracts: [
+      "retrieval-service-v1",
+      "managed-catalog-v1",
+      "obsolete-semantic-surface-removal-v1",
+    ],
+  },
 ];
 if (JSON.stringify(incompatible) !== JSON.stringify(expectedIncompatible)) {
   errors.push(`incompatible_daemon_api_lines=${JSON.stringify(incompatible)}`);
@@ -91,11 +109,15 @@ if (JSON.stringify(incompatible) !== JSON.stringify(expectedIncompatible)) {
   }
 }
 
-if (packageJson.version !== expected.consoleVersion) {
-  errors.push(`package.json version=${packageJson.version}`);
+for (const [artifact, version] of [
+  ["package.json", packageJson.version],
+  ["package-lock.json", packageLock.version],
+  ["package-lock.json root package", packageLock.packages?.[""]?.version],
+  ["Tauri bundle", tauriConfig.version],
+  ["Console Cargo package", cargoToml.match(/^version = "([^"]+)"/m)?.[1]],
+]) {
+  if (version !== expected.consoleVersion) errors.push(`${artifact} version=${version}`);
 }
-const tauriVersion = cargoToml.match(/^version = "([^"]+)"/m)?.[1];
-if (tauriVersion !== expected.consoleVersion) errors.push(`Tauri version=${tauriVersion}`);
 
 const sdkDependency = cargoToml.match(
   /^mycel-sdk = \{ version = "=([^"]+)", path = "([^"]+)" \}$/m,

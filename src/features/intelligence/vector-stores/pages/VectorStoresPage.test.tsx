@@ -31,7 +31,7 @@ test("renders vector stores as a standalone Intelligence page", async () => {
   const { listVectorStoresService } = renderPage();
 
   expect(
-    screen.getByRole("heading", { name: "Vector stores" }),
+    screen.getByRole("heading", { name: "Embedding sets and vector stores" }),
   ).toBeInTheDocument();
   expect(await screen.findAllByText("Mycel File")).toHaveLength(2);
   expect(screen.getByText("Local Only")).toBeInTheDocument();

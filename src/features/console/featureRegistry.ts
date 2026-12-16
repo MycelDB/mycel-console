@@ -7,7 +7,11 @@ import type {
 import { featureAvailability } from "./capabilities";
 
 export type ConsoleNavGroup =
-  "environment" | "data" | "intelligence" | "administration" | "operations";
+  | "environment"
+  | "data"
+  | "intelligence"
+  | "administration"
+  | "operations";
 
 export type ConsoleFeature = {
   id: string;
@@ -65,6 +69,16 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
     order: 10,
   },
   {
+    id: "usage",
+    label: "Usage",
+    route: "/usage",
+    navGroup: "operations",
+    requirements: [{ capability: "usage.read" }],
+    fallback: "hide",
+    description: "Read-only space and domain usage accounting snapshots.",
+    order: 10,
+  },
+  {
     id: "backups",
     label: "Backups",
     route: "/backups",
@@ -109,13 +123,25 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
     order: 15,
   },
   {
+    id: "indexes",
+    label: "Indexes",
+    route: "/intelligence/indexes",
+    navGroup: "intelligence",
+    requirements: [{ capability: "index.read" }],
+    fallback: "readonly",
+    description:
+      "Logical index versions, local generations, and exact-retrieval maintenance.",
+    order: 16,
+  },
+  {
     id: "vector-stores",
-    label: "Vector stores",
+    label: "Embedding sets",
     route: "/intelligence/vector-stores",
     navGroup: "intelligence",
-    requirements: [{ capability: "inference.catalog.read" }],
+    requirements: [{ capability: "embedding.set.read" }],
     fallback: "hide",
-    description: "Vector indexes used by semantic search and embeddings.",
+    description:
+      "Authoritative embedding-set lifecycle and transitional vector-store diagnostics.",
     order: 17,
   },
   {
@@ -134,32 +160,48 @@ export const currentConsoleFeatures: ConsoleFeature[] = [
     order: 20,
   },
   {
-    id: "search",
-    label: "Search",
-    route: "/search",
+    id: "exact-retrieval",
+    label: "Retrieval",
+    route: "/retrieval",
     navGroup: "data",
-    requirements: [
-      { capability: "space.read" },
-      { capability: "domain.read" },
-    ],
-    fallback: "hide",
-    description: "Lexical search, freshness diagnostics, and index maintenance.",
-    order: 20,
-  },
-  {
-    id: "semantic",
-    label: "Semantic Rules",
-    route: "/intelligence/semantic-rules",
-    navGroup: "intelligence",
-    requirements: [
-      { capability: "semantic.search" },
-      { capability: "space.read" },
-      { capability: "domain.read" },
-    ],
+    requirements: [{ capability: "retrieval.execute" }],
     fallback: "hide",
     description:
-      "Semantic generation rules, index health, maintenance, and token usage.",
-    order: 30,
+      "Typed vector, natural-language vector, and exact lexical retrieval with explicit coverage evidence.",
+    order: 21,
+  },
+  {
+    id: "profile-retrieval",
+    label: "Profile Retrieval",
+    route: "/retrieval/profiles",
+    navGroup: "data",
+    requirements: [{ capability: "search.profile.execute" }],
+    fallback: "hide",
+    description:
+      "Execute and explain immutable Search Profile versions with bounded typed parameters.",
+    order: 22,
+  },
+  {
+    id: "search-profiles",
+    label: "Search Profiles",
+    route: "/intelligence/search-profiles",
+    navGroup: "intelligence",
+    requirements: [{ capability: "search.profile.read" }],
+    fallback: "hide",
+    description:
+      "Immutable Search Profile roots, versions, dependencies, validation, and activation lifecycle.",
+    order: 23,
+  },
+  {
+    id: "retrieval-storage",
+    label: "Retrieval Storage",
+    route: "/intelligence/retrieval-storage",
+    navGroup: "intelligence",
+    requirements: [{ capability: "retrieval.storage.inspect" }],
+    fallback: "hide",
+    description:
+      "Redacted retrieval-storage inspection, guarded plans, and capability-gated operations.",
+    order: 24,
   },
 ];
 

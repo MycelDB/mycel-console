@@ -9,6 +9,8 @@ import {
   deleteSpace,
   disableGraphProcedure,
   enableGraphProcedure,
+  executeGql,
+  explainGql,
   getBackupOperation,
   getBackupPolicy,
   getClusterHealth,
@@ -22,11 +24,9 @@ import {
   getProcedureInferenceAttempt,
   getSpace,
   isAuthExpiredError,
+  invokeAdminCommand,
   grantPrincipalCapability,
   grantPrincipalRole,
-  lexicalSearch,
-  getLexicalIndexStatus,
-  rebuildLexicalIndex,
   listBackupOperations,
   listBackupSets,
   listPrincipalCapabilities,
@@ -38,17 +38,13 @@ import {
   listInferencePackages,
   listModelEndpointCapabilities,
   listModelEndpoints,
-  cancelSemanticMaintenanceWork,
-  getSemanticMaintenanceStatus,
-  getSemanticReliabilityStatus,
-  rebuildSemanticRule,
-  listSemanticMaintenanceWork,
-  retrySemanticMaintenanceWork,
+  getUsage,
+  getUsageAccountingHealth,
+  listUsage,
+  batchGetUsage,
   listModels,
   listRaftGroups,
-  listSemanticRules,
   revokePrincipalCapability,
-  semanticSearch,
   revokePrincipalRole,
   revokePrincipalSession,
   revokePrincipalSessions,
@@ -71,6 +67,37 @@ const invokeMock = jest.mocked(invoke);
 
 beforeEach(() => {
   invokeMock.mockReset();
+  window.sessionStorage.clear();
+  delete window.__MYCEL_PHASE13_E2E_INVOKE__;
+  window.history.replaceState({}, "", "/");
+});
+
+test("uses the explicit loopback Phase 13 browser fixture transport", async () => {
+  window.history.replaceState({}, "", "/?e2e=phase13");
+  window.__MYCEL_PHASE13_E2E_INVOKE__ = jest.fn(async (command) => ({ command })) as typeof window.__MYCEL_PHASE13_E2E_INVOKE__;
+
+  await expect(invokeAdminCommand<{ command: string }>("admin_whoami")).resolves.toEqual({ command: "admin_whoami" });
+  expect(invokeMock).not.toHaveBeenCalled();
+
+  window.history.replaceState({}, "", "/dashboard");
+  await expect(invokeAdminCommand<{ command: string }>("admin_get_my_access")).resolves.toEqual({ command: "admin_get_my_access" });
+});
+
+test("forwards typed query parameters, resource limits, and explain requests", async () => {
+  const input = {
+    spaceId: "space-1",
+    domainId: "domain-1",
+    query: "MATCH (n) SEARCH n USING LEXICAL INDEX 'notes' QUERY TEXT $query AS hit RETURN n, SCORE(hit)",
+    parameters: { query: { kind: "value" as const, value: "raft recovery" } },
+    resourceLimits: { maximumCandidatesExamined: 1000 },
+    readWrite: false,
+  };
+  invokeMock.mockResolvedValueOnce({ result: {}, diagnostics: {} });
+  await expect(executeGql(input)).resolves.toEqual({ result: {}, diagnostics: {} });
+  expect(invokeMock).toHaveBeenLastCalledWith("admin_console_execute_gql", { input });
+  invokeMock.mockResolvedValueOnce({ diagnostics: { explainOnly: true } });
+  await expect(explainGql(input)).resolves.toEqual({ diagnostics: { explainOnly: true } });
+  expect(invokeMock).toHaveBeenLastCalledWith("admin_console_explain_gql", { input });
 });
 
 test("normalizes structured app errors", () => {
@@ -186,6 +213,31 @@ test("principal grant mutations invoke access commands", async () => {
 
   await setPrincipalCapabilitiesForScope({ principalId: "prn_alice", capabilities: ["CAPABILITY_GRAPH_READ"], scope: { type: "space", spaceId: "sp_main" }, reason: "sync capabilities" });
   expect(invokeMock).toHaveBeenLastCalledWith("admin_set_principal_capabilities_for_scope", { input: { principalId: "prn_alice", capabilities: ["CAPABILITY_GRAPH_READ"], scope: { type: "space", spaceId: "sp_main" }, reason: "sync capabilities" } });
+});
+
+test("usage accounting commands invoke Tauri usage bridge", async () => {
+  const snapshot = {
+    scope: { kind: "space", spaceId: "sp_main", domainId: "" },
+    metrics: [],
+    blockers: [],
+    warnings: [],
+  };
+  invokeMock.mockResolvedValue(snapshot);
+
+  await expect(getUsage({ scope: { kind: "space", spaceId: "sp_main" } })).resolves.toEqual(snapshot);
+  expect(invokeMock).toHaveBeenLastCalledWith("admin_get_usage", { input: { scope: { kind: "space", spaceId: "sp_main" } } });
+
+  invokeMock.mockResolvedValue({ results: [] });
+  await expect(batchGetUsage({ requests: [{ scope: { kind: "space", spaceId: "sp_main" } }] })).resolves.toEqual({ results: [] });
+  expect(invokeMock).toHaveBeenLastCalledWith("admin_batch_get_usage", { input: { requests: [{ scope: { kind: "space", spaceId: "sp_main" } }] } });
+
+  invokeMock.mockResolvedValue({ snapshots: [snapshot], nextPageToken: "" });
+  await expect(listUsage({ mode: "USAGE_LIST_MODE_SPACES" })).resolves.toMatchObject({ snapshots: [snapshot] });
+  expect(invokeMock).toHaveBeenLastCalledWith("admin_list_usage", { input: { mode: "USAGE_LIST_MODE_SPACES" } });
+
+  invokeMock.mockResolvedValue({ state: "USAGE_ACCOUNTING_STATE_READY" });
+  await expect(getUsageAccountingHealth({ includeDiagnosticCollectors: true })).resolves.toEqual({ state: "USAGE_ACCOUNTING_STATE_READY" });
+  expect(invokeMock).toHaveBeenLastCalledWith("admin_get_usage_accounting_health", { input: { includeDiagnosticCollectors: true } });
 });
 
 test("getBackupPolicy invokes backup policy command", async () => {
@@ -520,81 +572,6 @@ test("listDomains sends space scoped input", async () => {
   });
 });
 
-test("getSemanticMaintenanceStatus sends space input", async () => {
-  const response = { enabled: true, degraded: false };
-  invokeMock.mockResolvedValue(response);
-
-  await expect(getSemanticMaintenanceStatus({ spaceId: "sp_main" })).resolves.toEqual(response);
-
-  expect(invokeMock).toHaveBeenCalledWith("admin_get_semantic_maintenance_status", {
-    input: { spaceId: "sp_main" },
-  });
-});
-
-test("getSemanticReliabilityStatus sends rule binding input", async () => {
-  const response = { supported: true, status: { semanticGeneration: "9007199254740993" } };
-  invokeMock.mockResolvedValue(response);
-
-  await expect(getSemanticReliabilityStatus({
-    spaceId: "sp_main",
-    semanticRuleId: "rule_notes",
-    embeddingBindingKey: "search",
-  })).resolves.toEqual(response);
-
-  expect(invokeMock).toHaveBeenCalledWith("admin_get_semantic_reliability_status", {
-    input: {
-      spaceId: "sp_main",
-      semanticRuleId: "rule_notes",
-      embeddingBindingKey: "search",
-    },
-  });
-});
-
-test("rebuildSemanticRule sends one guarded mutation request and preserves error category", async () => {
-  const input = { spaceId: "sp_main", semanticRuleId: "rule_notes", embeddingBindingKey: "search" };
-  invokeMock.mockRejectedValue({ kind: "unavailable", severity: "error", message: "semantic maintenance request failed" });
-
-  await expect(rebuildSemanticRule(input)).rejects.toEqual({ kind: "unavailable", severity: "error", message: "semantic maintenance request failed", detail: undefined });
-  expect(invokeMock).toHaveBeenCalledTimes(1);
-  expect(invokeMock).toHaveBeenCalledWith("admin_rebuild_semantic_rule", { input });
-});
-
-test("retrySemanticMaintenanceWork sends action input", async () => {
-  const response = { workItemId: "work_1" };
-  invokeMock.mockResolvedValue(response);
-  await expect(retrySemanticMaintenanceWork({ spaceId: "sp_main", workItemId: "work_1" })).resolves.toEqual(response);
-  expect(invokeMock).toHaveBeenCalledWith("admin_retry_semantic_maintenance_work", { input: { spaceId: "sp_main", workItemId: "work_1" } });
-});
-
-test("cancelSemanticMaintenanceWork sends action input", async () => {
-  const response = { workItemId: "work_1" };
-  invokeMock.mockResolvedValue(response);
-  await expect(cancelSemanticMaintenanceWork({ spaceId: "sp_main", workItemId: "work_1" })).resolves.toEqual(response);
-  expect(invokeMock).toHaveBeenCalledWith("admin_cancel_semantic_maintenance_work", { input: { spaceId: "sp_main", workItemId: "work_1" } });
-});
-
-test("listSemanticMaintenanceWork sends filter input", async () => {
-  const response = { items: [] };
-  invokeMock.mockResolvedValue(response);
-
-  await expect(listSemanticMaintenanceWork({ spaceId: "sp_main", status: "failed_retryable", limit: 20 })).resolves.toEqual(response);
-
-  expect(invokeMock).toHaveBeenCalledWith("admin_list_semantic_maintenance_work", {
-    input: { spaceId: "sp_main", status: "failed_retryable", limit: 20 },
-  });
-});
-
-test("listSemanticRules sends space scoped input", async () => {
-  const response = { rules: [], nextPageToken: "" };
-  invokeMock.mockResolvedValue(response);
-
-  await expect(listSemanticRules({ spaceId: "sp_main", includeDisabled: true })).resolves.toEqual(response);
-
-  expect(invokeMock).toHaveBeenCalledWith("admin_list_semantic_rules", {
-    input: { spaceId: "sp_main", includeDisabled: true },
-  });
-});
-
 test("listInferencePackages sends pagination input", async () => {
   const response = { packages: [], nextPageToken: "next" };
   invokeMock.mockResolvedValue(response);
@@ -687,53 +664,6 @@ test("getProcedureInferenceAttempt invokes the typed detail command", async () =
   await getProcedureInferenceAttempt(input);
 
   expect(invokeMock).toHaveBeenCalledWith("admin_get_procedure_inference_attempt", { input });
-});
-
-test("semanticSearch invokes client semantic search command", async () => {
-  const response = {
-    results: [],
-    warnings: [],
-    nextPageToken: "opaque-next",
-    filterExecutionMode: "semantic_index_pushdown",
-    examinedSemanticCandidates: 12,
-    eligibleSemanticCandidates: 4,
-  };
-  const input = { spaceId: "sp1", domainId: "dom1", query: "graph memory", limit: 10 };
-  invokeMock.mockResolvedValue(response);
-
-  await expect(semanticSearch(input)).resolves.toEqual(response);
-
-  expect(invokeMock).toHaveBeenCalledWith("client_semantic_search", { input });
-});
-
-test("lexicalSearch invokes client lexical search command", async () => {
-  const response = { results: [], nextPageToken: "", freshness: null, warnings: [] };
-  const input = { spaceId: "sp1", domainId: "dom1", lexicalQuery: "graph AND memory", pageSize: 10 };
-  invokeMock.mockResolvedValue(response);
-
-  await expect(lexicalSearch(input)).resolves.toEqual(response);
-
-  expect(invokeMock).toHaveBeenCalledWith("client_lexical_search", { input });
-});
-
-test("getLexicalIndexStatus invokes client lexical status command", async () => {
-  const input = { spaceId: "sp1", domainId: "dom1" };
-  const response = { spaceId: "sp1", domainId: "dom1", state: "LEXICAL_INDEX_STATE_READY" };
-  invokeMock.mockResolvedValue(response);
-
-  await expect(getLexicalIndexStatus(input)).resolves.toEqual(response);
-
-  expect(invokeMock).toHaveBeenCalledWith("client_get_lexical_index_status", { input });
-});
-
-test("rebuildLexicalIndex invokes admin lexical rebuild command", async () => {
-  const input = { spaceId: "sp1", domainId: "dom1", dryRun: true };
-  const response = { spaceId: "sp1", domainId: "dom1", accepted: true, dryRun: true, warnings: [] };
-  invokeMock.mockResolvedValue(response);
-
-  await expect(rebuildLexicalIndex(input)).resolves.toEqual(response);
-
-  expect(invokeMock).toHaveBeenCalledWith("admin_rebuild_lexical_index", { input });
 });
 
 test("listModelEndpointCapabilities sends filters", async () => {

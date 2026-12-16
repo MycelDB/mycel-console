@@ -22,10 +22,8 @@ import { canUseCapability, type ConsolePrincipalContext } from "../../console";
 import {
   AutomationRunDetails,
 } from "../../intelligence/automations/components/AutomationRunDetails";
+import { SchemaPlanController } from "../components/SchemaPlanController";
 import {
-  analyzeSemanticDirtyWork as defaultAnalyzeSemanticDirtyWork,
-  backfillSemanticRule as defaultBackfillSemanticRule,
-  cancelSemanticMaintenanceWork as defaultCancelSemanticMaintenanceWork,
   createBlobAttachment as defaultCreateBlobAttachment,
   createAutomation as defaultCreateAutomation,
   deleteAutomation as defaultDeleteAutomation,
@@ -33,27 +31,20 @@ import {
   enableAutomation as defaultEnableAutomation,
   executeGql,
   executeGqlScript,
+  explainGql,
   getAutomation as defaultGetAutomation,
   getAutomationRun as defaultGetAutomationRun,
   getClientQuerySession as defaultGetClientQuerySession,
   getDomainSchema as defaultGetDomainSchema,
-  getSemanticMaintenanceStatus as defaultGetSemanticMaintenanceStatus,
-  getSemanticReliabilityStatus as defaultGetSemanticReliabilityStatus,
   getSpace as defaultGetSpace,
   listAutomationInvocations as defaultListAutomationInvocations,
   listAutomations as defaultListAutomations,
   listDomains as defaultListDomains,
-  listInferenceProfiles as defaultListInferenceProfiles,
+  listManagedInferenceProfiles as defaultListManagedInferenceProfiles,
   listPrincipals as defaultListPrincipals,
-  listSemanticRules as defaultListSemanticRules,
-  listSemanticMaintenanceWork as defaultListSemanticMaintenanceWork,
   lookupSpaceRoute as defaultLookupSpaceRoute,
-  processSemanticDirtyWork as defaultProcessSemanticDirtyWork,
-  rebuildSemanticRule as defaultRebuildSemanticRule,
-  retrySemanticMaintenanceWork as defaultRetrySemanticMaintenanceWork,
   updateAutomation as defaultUpdateAutomation,
   validateAutomation as defaultValidateAutomation,
-  normalizeAppError,
 } from "../../../services/adminService";
 import type {
   AutomationActionInput,
@@ -75,6 +66,8 @@ import type {
   BlobAttachmentResponse,
   ClientQuerySessionInfo,
   CreateBlobAttachmentInput,
+  QueryParameterInput,
+  QueryResourceLimitsInput,
 } from "../../../types/clientQuery";
 import type {
   LookupSpaceRouteInput,
@@ -90,30 +83,9 @@ import type {
   GetDomainSchemaInput,
 } from "../../../types/schemas";
 import type {
-  InferenceProfileInfo,
-  ListInferenceProfilesInput,
-  ListInferenceProfilesResponse,
-} from "../../../types/inference";
-import type {
-  ListSemanticRulesInput,
-  ListSemanticRulesResponse,
-  SemanticGenerationRuleSummary,
-} from "../../../types/semantic";
-import type {
-  AnalyzeSemanticDirtyWorkInput,
-  BackfillSemanticRuleInput,
-  GetSemanticMaintenanceStatusInput,
-  GetSemanticReliabilityStatusInput,
-  GetSemanticReliabilityStatusResponse,
-  ListSemanticMaintenanceWorkInput,
-  ListSemanticMaintenanceWorkResponse,
-  ProcessSemanticDirtyWorkInput,
-  RebuildSemanticRuleInput,
-  RebuildSemanticRuleResponse,
-  SemanticMaintenanceStatusInfo,
-  SemanticMaintenanceWorkActionInput,
-  SemanticMaintenanceWorkItemInfo,
-} from "../../../types/semanticMaintenance";
+  ListManagedInferenceProfilesInput,
+  ManagedInferenceProfileInfo,
+} from "../../../types/inferenceProfiles";
 import type { SpaceInfo } from "../../../types/spaces";
 import type {
   ListPrincipalsInput,
@@ -121,16 +93,9 @@ import type {
   PrincipalInfo as UserPrincipalInfo,
 } from "../../../types/users";
 import { SpaceStateBadge } from "../components/SpaceStateBadge";
-import {
-  SemanticReliabilityDiagnostics,
-  semanticRebuildTargetKey,
-  type SemanticRebuildNotice,
-  type SemanticReliabilityDiagnostic,
-} from "../components/SemanticReliabilityDiagnostics";
 import { QueryResultView } from "../components/QueryResultView";
 import { displayNodeLabel, shortenId, type QueryGraphNode } from "../components/graphResultMapping";
 import {
-  ConfirmMaintenanceActionDialog,
   ContextualIntelligenceLink,
   DetailCard,
   DetailList,
@@ -146,39 +111,9 @@ export type SpaceDetailPageProps = {
   listDomainsService?: (
     input: ListDomainsInput,
   ) => Promise<ListDomainsResponse>;
-  listSemanticRulesService?: (
-    input: ListSemanticRulesInput,
-  ) => Promise<ListSemanticRulesResponse>;
   getDomainSchemaService?: (
     input: GetDomainSchemaInput,
   ) => Promise<DomainSchemaInfo>;
-  getSemanticMaintenanceStatusService?: (
-    input: GetSemanticMaintenanceStatusInput,
-  ) => Promise<SemanticMaintenanceStatusInfo>;
-  getSemanticReliabilityStatusService?: (
-    input: GetSemanticReliabilityStatusInput,
-  ) => Promise<GetSemanticReliabilityStatusResponse>;
-  listSemanticMaintenanceWorkService?: (
-    input: ListSemanticMaintenanceWorkInput,
-  ) => Promise<ListSemanticMaintenanceWorkResponse>;
-  retrySemanticMaintenanceWorkService?: (
-    input: SemanticMaintenanceWorkActionInput,
-  ) => Promise<SemanticMaintenanceWorkItemInfo>;
-  cancelSemanticMaintenanceWorkService?: (
-    input: SemanticMaintenanceWorkActionInput,
-  ) => Promise<SemanticMaintenanceWorkItemInfo>;
-  analyzeSemanticDirtyWorkService?: (
-    input: AnalyzeSemanticDirtyWorkInput,
-  ) => Promise<unknown>;
-  processSemanticDirtyWorkService?: (
-    input: ProcessSemanticDirtyWorkInput,
-  ) => Promise<unknown>;
-  backfillSemanticRuleService?: (
-    input: BackfillSemanticRuleInput,
-  ) => Promise<unknown>;
-  rebuildSemanticRuleService?: (
-    input: RebuildSemanticRuleInput,
-  ) => Promise<RebuildSemanticRuleResponse>;
   lookupSpaceRouteService?: (
     input: LookupSpaceRouteInput,
   ) => Promise<LookupSpaceRouteResult>;
@@ -210,9 +145,9 @@ export type SpaceDetailPageProps = {
   getAutomationRunService?: (
     input: GetAutomationRunInput,
   ) => Promise<AutomationRunInfo>;
-  listInferenceProfilesService?: (
-    input: ListInferenceProfilesInput,
-  ) => Promise<ListInferenceProfilesResponse>;
+  listManagedInferenceProfilesService?: (
+    input: ListManagedInferenceProfilesInput,
+  ) => Promise<ManagedInferenceProfileInfo[]>;
   listPrincipalsService?: (
     input?: ListPrincipalsInput,
   ) => Promise<ListPrincipalsResponse>;
@@ -223,40 +158,10 @@ export type SpaceDetailPageProps = {
   principalContext?: ConsolePrincipalContext | null;
 };
 
-function matchingSemanticReliabilityStatus(
-  response: GetSemanticReliabilityStatusResponse,
-  input: GetSemanticReliabilityStatusInput,
-) {
-  if (!response.supported) {
-    throw new Error("Semantic reliability diagnostics are unavailable on this daemon");
-  }
-  if (!response.status) {
-    throw new Error("Semantic reliability response did not include status");
-  }
-  if (
-    response.status.spaceId !== input.spaceId ||
-    response.status.semanticRuleId !== input.semanticRuleId ||
-    response.status.embeddingBindingKey !== input.embeddingBindingKey
-  ) {
-    throw new Error("Semantic reliability response identity did not match the requested binding");
-  }
-  return response.status;
-}
-
 export function SpaceDetailPage({
   getSpaceService = defaultGetSpace,
   listDomainsService = defaultListDomains,
-  listSemanticRulesService = defaultListSemanticRules,
   getDomainSchemaService = defaultGetDomainSchema,
-  getSemanticMaintenanceStatusService = defaultGetSemanticMaintenanceStatus,
-  getSemanticReliabilityStatusService = defaultGetSemanticReliabilityStatus,
-  listSemanticMaintenanceWorkService = defaultListSemanticMaintenanceWork,
-  retrySemanticMaintenanceWorkService = defaultRetrySemanticMaintenanceWork,
-  cancelSemanticMaintenanceWorkService = defaultCancelSemanticMaintenanceWork,
-  analyzeSemanticDirtyWorkService = defaultAnalyzeSemanticDirtyWork,
-  processSemanticDirtyWorkService = defaultProcessSemanticDirtyWork,
-  backfillSemanticRuleService = defaultBackfillSemanticRule,
-  rebuildSemanticRuleService = defaultRebuildSemanticRule,
   lookupSpaceRouteService = defaultLookupSpaceRoute,
   listAutomationsService = defaultListAutomations,
   getAutomationService = defaultGetAutomation,
@@ -268,7 +173,7 @@ export function SpaceDetailPage({
   deleteAutomationService = defaultDeleteAutomation,
   listAutomationInvocationsService = defaultListAutomationInvocations,
   getAutomationRunService = defaultGetAutomationRun,
-  listInferenceProfilesService = defaultListInferenceProfiles,
+  listManagedInferenceProfilesService = defaultListManagedInferenceProfiles,
   listPrincipalsService = defaultListPrincipals,
   createBlobAttachmentService = defaultCreateBlobAttachment,
   getClientQuerySessionService = defaultGetClientQuerySession,
@@ -285,47 +190,11 @@ export function SpaceDetailPage({
   const [domainsError, setDomainsError] = useState("");
   const [domainsNextPageToken, setDomainsNextPageToken] = useState("");
   const [includeSystemDomains, setIncludeSystemDomains] = useState(false);
-  const [semanticRules, setSemanticRules] = useState<
-    SemanticGenerationRuleSummary[]
-  >([]);
-  const [semanticLoading, setSemanticLoading] = useState(true);
-  const [semanticError, setSemanticError] = useState("");
-  const [includeDisabledRules, setIncludeDisabledRules] = useState(false);
-  const [maintenanceStatus, setMaintenanceStatus] =
-    useState<SemanticMaintenanceStatusInfo | null>(null);
-  const [semanticReliability, setSemanticReliability] = useState<
-    SemanticReliabilityDiagnostic[]
-  >([]);
-  const [semanticReliabilitySupported, setSemanticReliabilitySupported] =
-    useState<boolean | null>(null);
-  const [semanticReliabilityLoading, setSemanticReliabilityLoading] =
-    useState(false);
-  const [semanticReliabilityError, setSemanticReliabilityError] = useState("");
-  const [confirmSemanticRebuild, setConfirmSemanticRebuild] =
-    useState<SemanticReliabilityDiagnostic | null>(null);
-  const [semanticRebuildLoadingTargetKey, setSemanticRebuildLoadingTargetKey] =
-    useState("");
-  const [semanticRebuildNotice, setSemanticRebuildNotice] =
-    useState<SemanticRebuildNotice | null>(null);
-  const [maintenanceWork, setMaintenanceWork] = useState<
-    SemanticMaintenanceWorkItemInfo[]
-  >([]);
-  const [maintenanceLoading, setMaintenanceLoading] = useState(true);
-  const [maintenanceError, setMaintenanceError] = useState("");
-  const [maintenanceWorkStatus, setMaintenanceWorkStatus] = useState("");
-  const [confirmMaintenanceAction, setConfirmMaintenanceAction] = useState<{
-    kind: "retry" | "cancel";
-    item: SemanticMaintenanceWorkItemInfo;
-  } | null>(null);
-  const [maintenanceActionLoading, setMaintenanceActionLoading] =
-    useState(false);
-  const [maintenanceResult, setMaintenanceResult] = useState("");
   const [activeTab, setActiveTab] = useState<
     | "general"
     | "domains"
     | "schemas"
     | "automations"
-    | "semantic"
     | "attachments"
     | "query"
   >("general");
@@ -354,16 +223,14 @@ export function SpaceDetailPage({
     definitionJson: string;
   } | null>(null);
   const [automationProfiles, setAutomationProfiles] = useState<
-    InferenceProfileInfo[]
+    ManagedInferenceProfileInfo[]
   >([]);
   const [automationProfileId, setAutomationProfileId] = useState("");
   const [automationSaving, setAutomationSaving] = useState(false);
   const [automationLoading, setAutomationLoading] = useState(false);
   const [automationError, setAutomationError] = useState("");
-  const canManageSemantic = canUseCapability(
-    principalContext,
-    "semantic.manage",
-  );
+  const canReadSchema = canUseCapability(principalContext, "schema.read");
+  const canManageSchema = canUseCapability(principalContext, "schema.manage");
   const canManageAutomations = canUseCapability(
     principalContext,
     "automation.manage",
@@ -573,19 +440,17 @@ export function SpaceDetailPage({
     async (domainId = "") => {
       if (!spaceId) return;
       try {
-        const response = await listInferenceProfilesService({
+        const profiles = await listManagedInferenceProfilesService({
           spaceId,
           domainId,
-          purpose: "automation",
-          includeDisabled: false,
-          pageSize: 100,
+          includeDeleted: false,
         });
-        setAutomationProfiles(response.inferenceProfiles);
+        setAutomationProfiles(profiles);
       } catch {
         setAutomationProfiles([]);
       }
     },
-    [listInferenceProfilesService, spaceId],
+    [listManagedInferenceProfilesService, spaceId],
   );
 
   function openCreateAutomation(domainId = domains[0]?.domainId || "") {
@@ -652,7 +517,7 @@ export function SpaceDetailPage({
           ...(typeof parsed.inference === "object" && parsed.inference !== null
             ? parsed.inference
             : {}),
-          operation: selected?.operation || "chat",
+          operation: "chat",
           profile: selected?.key || profileKeyOrId,
           profileId: selected?.inferenceProfileId || "",
         };
@@ -747,333 +612,6 @@ export function SpaceDetailPage({
     }
   }
 
-  useEffect(() => {
-    if (!spaceId) return;
-    let cancelled = false;
-    async function loadSemanticRules() {
-      setSemanticLoading(true);
-      setSemanticError("");
-      setSemanticReliability([]);
-      setSemanticReliabilitySupported(null);
-      setSemanticReliabilityError("");
-      setSemanticRebuildNotice(null);
-      setConfirmSemanticRebuild(null);
-      try {
-        const response = await listSemanticRulesService({
-          spaceId,
-          pageSize: 100,
-          includeDisabled: includeDisabledRules,
-        });
-        if (!cancelled) setSemanticRules(response.rules);
-      } catch (err) {
-        if (!cancelled)
-          setSemanticError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load semantic rules",
-          );
-      } finally {
-        if (!cancelled) setSemanticLoading(false);
-      }
-    }
-    void loadSemanticRules();
-    return () => {
-      cancelled = true;
-    };
-  }, [includeDisabledRules, listSemanticRulesService, spaceId]);
-
-  useEffect(() => {
-    if (!spaceId || activeTab !== "semantic") return;
-    if (!canManageSemantic) {
-      setSemanticReliability([]);
-      setSemanticReliabilitySupported(null);
-      setSemanticReliabilityLoading(false);
-      setSemanticReliabilityError("");
-      setSemanticRebuildNotice(null);
-      setConfirmSemanticRebuild(null);
-      return;
-    }
-    if (semanticLoading) return;
-    if (semanticError) {
-      setSemanticReliability([]);
-      setSemanticReliabilitySupported(null);
-      setSemanticReliabilityLoading(false);
-      setSemanticReliabilityError(
-        "Reliability diagnostics were not loaded because semantic rules are unavailable",
-      );
-      return;
-    }
-
-    let cancelled = false;
-    const targets = semanticRules.flatMap((rule) =>
-      rule.bindings
-        .filter((binding) => binding.key.trim())
-        .map((binding) => ({ rule, binding })),
-    );
-
-    async function loadSemanticReliability() {
-      setSemanticReliabilityLoading(true);
-      setSemanticReliabilityError("");
-      try {
-        const responses = await Promise.all(
-          targets.map(({ rule, binding }) =>
-            getSemanticReliabilityStatusService({
-              spaceId,
-              semanticRuleId: rule.semanticRuleId,
-              embeddingBindingKey: binding.key,
-            }),
-          ),
-        );
-        if (cancelled) return;
-        if (responses.some((response) => !response.supported)) {
-          setSemanticReliability([]);
-          setSemanticReliabilitySupported(false);
-          return;
-        }
-        const diagnostics = responses.map((response, index) => {
-          const target = targets[index];
-          if (!target) {
-            throw new Error("Semantic reliability response target is missing");
-          }
-          const input = {
-            spaceId,
-            semanticRuleId: target.rule.semanticRuleId,
-            embeddingBindingKey: target.binding.key,
-          };
-          return {
-            ...target,
-            status: matchingSemanticReliabilityStatus(response, input),
-          };
-        });
-        setSemanticReliability(diagnostics);
-        setSemanticReliabilitySupported(true);
-      } catch (err) {
-        if (!cancelled) {
-          setSemanticReliability([]);
-          setSemanticReliabilitySupported(null);
-          setSemanticReliabilityError(
-            errorMessage(err, "Failed to load semantic reliability diagnostics"),
-          );
-        }
-      } finally {
-        if (!cancelled) setSemanticReliabilityLoading(false);
-      }
-    }
-
-    void loadSemanticReliability();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    activeTab,
-    canManageSemantic,
-    getSemanticReliabilityStatusService,
-    semanticError,
-    semanticLoading,
-    semanticRules,
-    spaceId,
-  ]);
-
-  function replaceSemanticReliabilityStatus(
-    input: GetSemanticReliabilityStatusInput,
-    status: GetSemanticReliabilityStatusResponse["status"],
-  ) {
-    if (!status) return;
-    setSemanticReliability((current) =>
-      current.map((diagnostic) =>
-        diagnostic.rule.semanticRuleId === input.semanticRuleId &&
-        diagnostic.binding.key === input.embeddingBindingKey
-          ? { ...diagnostic, status }
-          : diagnostic,
-      ),
-    );
-  }
-
-  async function confirmGuardedSemanticRebuild() {
-    const target = confirmSemanticRebuild;
-    if (!target || !spaceId) return;
-    const input: RebuildSemanticRuleInput = {
-      spaceId,
-      semanticRuleId: target.rule.semanticRuleId,
-      embeddingBindingKey: target.binding.key,
-    };
-    const targetKey = semanticRebuildTargetKey(
-      input.semanticRuleId,
-      input.embeddingBindingKey,
-    );
-    setSemanticRebuildLoadingTargetKey(targetKey);
-    setSemanticRebuildNotice(null);
-    setConfirmSemanticRebuild(null);
-
-    try {
-      const response = await rebuildSemanticRuleService(input);
-      const reliability = matchingSemanticReliabilityStatus(
-        { supported: true, status: response.reliability },
-        input,
-      );
-      replaceSemanticReliabilityStatus(input, reliability);
-      setSemanticRebuildNotice({
-        targetKey,
-        tone: response.failedCount > 0 ? "warning" : "success",
-        message: `Rebuild ${response.rebuild.state || "completed"}. Selected ${response.selectedCount}, generated ${response.generatedCount}, skipped ${response.skippedCount}, failed ${response.failedCount}.`,
-      });
-    } catch (err) {
-      const original = normalizeAppError(err, "Semantic rebuild request failed");
-      let reconciliation =
-        "The daemon status could not be reconciled; do not retry until status is known.";
-      let tone: SemanticRebuildNotice["tone"] = "danger";
-      try {
-        const statusResponse = await getSemanticReliabilityStatusService(input);
-        const status = matchingSemanticReliabilityStatus(statusResponse, input);
-        replaceSemanticReliabilityStatus(input, status);
-        const state =
-          status.rebuild?.state ||
-          (status.rebuildRequired ? "required" : "not recorded");
-        const epoch = status.rebuild?.rebuildEpoch
-          ? `, epoch ${status.rebuild.rebuildEpoch}`
-          : "";
-        reconciliation = `Reconciled daemon state: ${state}${epoch}.`;
-        tone = "warning";
-      } catch (reconciliationError) {
-        const reconciled = normalizeAppError(
-          reconciliationError,
-          "Failed to reconcile semantic rebuild status",
-        );
-        reconciliation = `Status reconciliation failed (${reconciled.kind}): ${reconciled.message}. Do not retry until status is known.`;
-      }
-      setSemanticRebuildNotice({
-        targetKey,
-        tone,
-        message: `Rebuild request failed (${original.kind}): ${original.message}. No automatic mutation retry was attempted. ${reconciliation}`,
-      });
-    } finally {
-      setSemanticRebuildLoadingTargetKey("");
-    }
-  }
-
-  useEffect(() => {
-    if (!spaceId) return;
-    let cancelled = false;
-    async function loadMaintenance() {
-      setMaintenanceLoading(true);
-      setMaintenanceError("");
-      try {
-        const [status, work] = await Promise.all([
-          getSemanticMaintenanceStatusService({ spaceId }),
-          listSemanticMaintenanceWorkService({
-            spaceId,
-            status: maintenanceWorkStatus,
-            limit: 100,
-          }),
-        ]);
-        if (!cancelled) {
-          setMaintenanceStatus(status);
-          setMaintenanceWork(work.items);
-        }
-      } catch (err) {
-        if (!cancelled)
-          setMaintenanceError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load semantic maintenance data",
-          );
-      } finally {
-        if (!cancelled) setMaintenanceLoading(false);
-      }
-    }
-    void loadMaintenance();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    getSemanticMaintenanceStatusService,
-    listSemanticMaintenanceWorkService,
-    maintenanceWorkStatus,
-    spaceId,
-  ]);
-
-  async function confirmSemanticMaintenanceAction() {
-    if (!confirmMaintenanceAction || !spaceId) return;
-    setMaintenanceActionLoading(true);
-    setMaintenanceError("");
-    try {
-      const input = {
-        spaceId,
-        workItemId: confirmMaintenanceAction.item.workItemId,
-      };
-      if (confirmMaintenanceAction.kind === "retry")
-        await retrySemanticMaintenanceWorkService(input);
-      else await cancelSemanticMaintenanceWorkService(input);
-      const [status, work] = await Promise.all([
-        getSemanticMaintenanceStatusService({ spaceId }),
-        listSemanticMaintenanceWorkService({
-          spaceId,
-          status: maintenanceWorkStatus,
-          limit: 100,
-        }),
-      ]);
-      setMaintenanceStatus(status);
-      setMaintenanceWork(work.items);
-      setConfirmMaintenanceAction(null);
-    } catch (err) {
-      setMaintenanceError(
-        err instanceof Error
-          ? err.message
-          : "Failed to update maintenance work item",
-      );
-    } finally {
-      setMaintenanceActionLoading(false);
-    }
-  }
-
-  async function runBulkMaintenanceAction(
-    kind: "analyze" | "process" | "backfill",
-    semanticRuleId?: string,
-    embeddingBindingKey?: string,
-  ) {
-    if (!spaceId) return;
-    setMaintenanceActionLoading(true);
-    setMaintenanceError("");
-    setMaintenanceResult("");
-    try {
-      if (kind === "analyze")
-        await analyzeSemanticDirtyWorkService({
-          spaceId,
-          semanticRuleId,
-          limit: 100,
-        });
-      if (kind === "process")
-        await processSemanticDirtyWorkService({ spaceId, limit: 100 });
-      if (kind === "backfill" && semanticRuleId && embeddingBindingKey)
-        await backfillSemanticRuleService({
-          spaceId,
-          semanticRuleId,
-          embeddingBindingKey,
-          limit: 100,
-          continueOnError: true,
-        });
-      const [status, work] = await Promise.all([
-        getSemanticMaintenanceStatusService({ spaceId }),
-        listSemanticMaintenanceWorkService({
-          spaceId,
-          status: maintenanceWorkStatus,
-          limit: 100,
-        }),
-      ]);
-      setMaintenanceStatus(status);
-      setMaintenanceWork(work.items);
-      setMaintenanceResult(`${kind} completed; refreshed maintenance status.`);
-    } catch (err) {
-      setMaintenanceError(
-        err instanceof Error
-          ? err.message
-          : `Failed to ${kind} semantic maintenance`,
-      );
-    } finally {
-      setMaintenanceActionLoading(false);
-    }
-  }
-
   const title = space?.name || spaceId || "Space";
   const ownerPrincipal = space?.owner?.id
     ? principalById.get(space.owner.id)
@@ -1092,7 +630,7 @@ export function SpaceDetailPage({
         title={title}
         backLink={{ to: "/spaces", label: "← Back to spaces" }}
         badge={space?.state ? <SpaceStateBadge state={space.state} /> : null}
-        description="Inspect this space's general properties, domains, attachments, semantic maintenance, schemas, and query tools."
+        description="Inspect this space's general properties, domains, attachments, schemas, automations, and query tools."
       />
 
       <Tabs
@@ -1102,7 +640,6 @@ export function SpaceDetailPage({
           { id: "domains", label: "Domains" },
           { id: "schemas", label: "Schemas" },
           { id: "automations", label: "Automations" },
-          { id: "semantic", label: "Semantic" },
           { id: "attachments", label: "Attachments" },
           { id: "query", label: "Graph query" },
         ]}
@@ -1205,63 +742,6 @@ export function SpaceDetailPage({
         </div>
       ) : null}
 
-      {activeTab === "semantic" && (
-        <div className="space-y-6" role="tabpanel" aria-label="Semantic">
-          <ContextualIntelligenceLink
-            title="Manage Semantic Rules globally"
-            description="Open Intelligence / Semantic Rules with this space preselected to compare rules, backlog, failures, and token usage across scopes."
-            to={`/intelligence/semantic-rules?spaceId=${encodeURIComponent(spaceId)}`}
-          />
-          <SemanticMaintenanceSection
-            status={maintenanceStatus}
-            workItems={maintenanceWork}
-            loading={maintenanceLoading}
-            error={maintenanceError}
-            workStatus={maintenanceWorkStatus}
-            onWorkStatusChange={setMaintenanceWorkStatus}
-            onRetry={(item) =>
-              setConfirmMaintenanceAction({ kind: "retry", item })
-            }
-            onCancel={(item) =>
-              setConfirmMaintenanceAction({ kind: "cancel", item })
-            }
-            onAnalyze={() => void runBulkMaintenanceAction("analyze")}
-            onProcess={() => void runBulkMaintenanceAction("process")}
-            actionLoading={maintenanceActionLoading}
-            result={maintenanceResult}
-            canMutate={canManageSemantic}
-          />
-
-          <SemanticReliabilityDiagnostics
-            authorized={canManageSemantic}
-            supported={semanticReliabilitySupported}
-            loading={semanticLoading || semanticReliabilityLoading}
-            error={semanticReliabilityError}
-            diagnostics={semanticReliability}
-            rebuildLoadingTargetKey={semanticRebuildLoadingTargetKey}
-            rebuildNotice={semanticRebuildNotice}
-            onRequestRebuild={setConfirmSemanticRebuild}
-          />
-
-          <SemanticRulesSection
-            indexes={semanticRules}
-            loading={semanticLoading}
-            error={semanticError}
-            includeDisabled={includeDisabledRules}
-            onIncludeDisabledChange={setIncludeDisabledRules}
-            onBackfill={(rule) =>
-              void runBulkMaintenanceAction(
-                "backfill",
-                rule.semanticRuleId,
-                rule.bindings[0]?.key,
-              )
-            }
-            actionLoading={maintenanceActionLoading}
-            canMutate={canManageSemantic}
-          />
-        </div>
-      )}
-
       {activeTab === "attachments" && (
         <div role="tabpanel" aria-label="Attachments">
           <BlobAttachmentPanel
@@ -1309,6 +789,8 @@ export function SpaceDetailPage({
             schemas={domainSchemas}
             loading={schemaLoading || domainsLoading}
             error={schemaError || domainsError}
+            canPlan={canReadSchema}
+            canApply={canManageSchema}
             onRefresh={() => void loadSchemas()}
           />
         </div>
@@ -1378,402 +860,7 @@ export function SpaceDetailPage({
         />
       )}
 
-      {confirmSemanticRebuild && (
-        <ConfirmationDialog
-          eyebrow="Semantic rebuild"
-          title="Rebuild semantic rule binding?"
-          confirmLabel="Start rebuild"
-          loadingLabel="Starting rebuild…"
-          loading={Boolean(semanticRebuildLoadingTargetKey)}
-          onCancel={() => setConfirmSemanticRebuild(null)}
-          onConfirm={() => void confirmGuardedSemanticRebuild()}
-          details={
-            <dl className="grid gap-2">
-              <div>
-                <dt className="font-medium">Space</dt>
-                <dd className="break-all">{spaceId}</dd>
-              </div>
-              <div>
-                <dt className="font-medium">Semantic rule</dt>
-                <dd className="break-all">
-                  {confirmSemanticRebuild.rule.semanticRuleId}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium">Embedding binding</dt>
-                <dd className="break-all">
-                  {confirmSemanticRebuild.binding.key}
-                </dd>
-              </div>
-            </dl>
-          }
-        >
-          This non-idempotent operation builds a new semantic baseline and
-          catches up daemon-owned maintenance work. Ambiguous failures are
-          reconciled through reliability status and are never retried
-          automatically.
-        </ConfirmationDialog>
-      )}
-
-      {confirmMaintenanceAction && (
-        <ConfirmMaintenanceActionDialog
-          kind={confirmMaintenanceAction.kind}
-          item={confirmMaintenanceAction.item}
-          loading={maintenanceActionLoading}
-          onCancel={() => setConfirmMaintenanceAction(null)}
-          onConfirm={() => void confirmSemanticMaintenanceAction()}
-        />
-      )}
     </section>
-  );
-}
-
-function SemanticMaintenanceSection({
-  status,
-  workItems,
-  loading,
-  error,
-  workStatus,
-  onWorkStatusChange,
-  onRetry,
-  onCancel,
-  onAnalyze,
-  onProcess,
-  actionLoading,
-  result,
-  canMutate,
-}: {
-  status: SemanticMaintenanceStatusInfo | null;
-  workItems: SemanticMaintenanceWorkItemInfo[];
-  loading: boolean;
-  error: string;
-  workStatus: string;
-  onWorkStatusChange: (value: string) => void;
-  onRetry: (item: SemanticMaintenanceWorkItemInfo) => void;
-  onCancel: (item: SemanticMaintenanceWorkItemInfo) => void;
-  onAnalyze: () => void;
-  onProcess: () => void;
-  actionLoading: boolean;
-  result: string;
-  canMutate: boolean;
-}) {
-  return (
-    <div
-      className={`rounded-xl border ${themeClasses.border.default} ${themeClasses.surface.panel} p-6`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Text
-            as="h3"
-            className={`font-medium ${themeClasses.text.parts.primaryLight} ${themeClasses.text.parts.darkPrimary}`}
-          >
-            Semantic maintenance
-          </Text>
-          <Text intent="muted" size="sm" className="mt-1">
-            Daemon maintenance status and dirty-work queue for this space.
-          </Text>
-        </div>
-        {canMutate ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              onClick={onAnalyze}
-              disabled={actionLoading}
-            >
-              Analyze dirty work
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={onProcess}
-              disabled={actionLoading}
-            >
-              Process work
-            </Button>
-          </div>
-        ) : (
-          <Text intent="muted" size="sm">
-            Read-only
-          </Text>
-        )}
-        <label
-          className={`text-sm ${themeClasses.text.parts.bodyLight} ${themeClasses.text.parts.darkSecondary}`}
-        >
-          Work status{" "}
-          <select
-            className={`ml-2 rounded-md border border-slate-300 ${themeClasses.surface.input} px-2 py-1 dark:border-slate-700`}
-            value={workStatus}
-            onChange={(event) => onWorkStatusChange(event.target.value)}
-          >
-            <option value="">Any</option>
-            <option value="pending">Pending</option>
-            <option value="running">Running</option>
-            <option value="failed_retryable">Failed retryable</option>
-            <option value="failed_permanent">Failed permanent</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </label>
-      </div>
-      {error && (
-        <div className="mt-4">
-          <Alert>{error}</Alert>
-        </div>
-      )}
-      {result && (
-        <div className="mt-4 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-          {result}
-        </div>
-      )}
-      {loading ? (
-        <Text intent="muted" size="sm" className="mt-4">
-          Loading semantic maintenance…
-        </Text>
-      ) : (
-        <>
-          {status && (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Metric label="Enabled" value={status.enabled ? "Yes" : "No"} />
-              <Metric
-                label="Degraded"
-                value={status.degraded ? "Yes" : "No"}
-                tone={status.degraded ? "danger" : "default"}
-              />
-              <Metric label="Pending" value={status.queueDepthPending} />
-              <Metric label="Running" value={status.queueDepthRunning} />
-              <Metric
-                label="Retryable failed"
-                value={status.queueDepthFailedRetryable}
-                tone={
-                  status.queueDepthFailedRetryable > 0 ? "warning" : "default"
-                }
-              />
-              <Metric
-                label="Permanent failed"
-                value={status.queueDepthFailedPermanent}
-                tone={
-                  status.queueDepthFailedPermanent > 0 ? "danger" : "default"
-                }
-              />
-              <Metric
-                label="Oldest pending"
-                value={`${status.oldestPendingAgeSeconds}s`}
-              />
-              <Metric label="Throttle" value={status.throttleState || "None"} />
-            </div>
-          )}
-          {status?.degradedReason && (
-            <Alert className="mt-4">{status.degradedReason}</Alert>
-          )}
-          <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
-            <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
-              <thead
-                className={`bg-slate-100 text-left text-xs uppercase tracking-wide ${themeClasses.text.parts.subtleLight} dark:bg-slate-950/60 ${themeClasses.text.parts.darkMuted}`}
-              >
-                <tr>
-                  <TableHead className="px-4 py-3">Action</TableHead>
-                  <TableHead className="px-4 py-3">Status</TableHead>
-                  <TableHead className="px-4 py-3">Attempts</TableHead>
-                  <TableHead className="px-4 py-3">Domain</TableHead>
-                  <TableHead className="px-4 py-3">Index</TableHead>
-                  <TableHead className="px-4 py-3">Last error</TableHead>
-                  <TableHead className="px-4 py-3">Safe actions</TableHead>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {workItems.length === 0 ? (
-                  <tr>
-                    <td
-                      className={`px-4 py-6 text-center ${themeClasses.text.parts.subtleLight} ${themeClasses.text.parts.darkMuted}`}
-                      colSpan={7}
-                    >
-                      No maintenance work items found.
-                    </td>
-                  </tr>
-                ) : (
-                  workItems.map((item) => (
-                    <tr key={item.workItemId}>
-                      <td className="px-4 py-3">
-                        {formatEnumLabel(item.action)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <EnumBadge value={item.status} />
-                      </td>
-                      <td className="px-4 py-3">{item.attemptCount}</td>
-                      <td className="px-4 py-3">
-                        <ResourceIdText value={item.domainId} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <ResourceIdText value={item.semanticRuleId} />
-                      </td>
-                      <td
-                        className="px-4 py-3 max-w-md truncate"
-                        title={item.lastErrorMessageSanitized}
-                      >
-                        {item.lastErrorCategory ||
-                          item.lastErrorMessageSanitized ||
-                          "—"}
-                      </td>
-                      <td className="px-4 py-3">
-                        {canMutate ? (
-                          <div className="flex gap-2">
-                            <Button
-                              variant="secondary"
-                              onClick={() => onRetry(item)}
-                            >
-                              Retry
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
-                              onClick={() => onCancel(item)}
-                            >
-                              Cancel
-                            </Button>
-                          </div>
-                        ) : (
-                          <span
-                            className={`${themeClasses.text.parts.mutedLight} ${themeClasses.text.parts.darkMuted}`}
-                          >
-                            Read-only
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function SemanticRulesSection({
-  indexes,
-  loading,
-  error,
-  includeDisabled,
-  onIncludeDisabledChange,
-  onBackfill,
-  actionLoading,
-  canMutate,
-}: {
-  indexes: SemanticGenerationRuleSummary[];
-  loading: boolean;
-  error: string;
-  includeDisabled: boolean;
-  onIncludeDisabledChange: (value: boolean) => void;
-  onBackfill: (index: SemanticGenerationRuleSummary) => void;
-  actionLoading: boolean;
-  canMutate: boolean;
-}) {
-  return (
-    <div
-      className={`rounded-xl border ${themeClasses.border.default} ${themeClasses.surface.panel} p-6`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Text
-            as="h3"
-            className={`font-medium ${themeClasses.text.parts.primaryLight} ${themeClasses.text.parts.darkPrimary}`}
-          >
-            Semantic rules
-          </Text>
-          <Text intent="muted" size="sm" className="mt-1">
-            Space/domain-scoped semantic generation rules and binding health.
-          </Text>
-        </div>
-        <label
-          className={`flex items-center gap-2 text-sm ${themeClasses.text.parts.bodyLight} ${themeClasses.text.parts.darkSecondary}`}
-        >
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 text-sky-600"
-            checked={includeDisabled}
-            onChange={(event) => onIncludeDisabledChange(event.target.checked)}
-          />
-          Include disabled rules
-        </label>
-      </div>
-      {error && (
-        <div className="mt-4">
-          <Alert>{error}</Alert>
-        </div>
-      )}
-      {loading ? (
-        <Text intent="muted" size="sm" className="mt-4">
-          Loading semantic rules…
-        </Text>
-      ) : indexes.length === 0 ? (
-        <Text intent="muted" size="sm" className="mt-4">
-          No semantic rules found for this space.
-        </Text>
-      ) : (
-        <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
-          <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
-            <thead
-              className={`bg-slate-100 text-left text-xs uppercase tracking-wide ${themeClasses.text.parts.subtleLight} dark:bg-slate-950/60 ${themeClasses.text.parts.darkMuted}`}
-            >
-              <tr>
-                <TableHead className="px-4 py-3">Key</TableHead>
-                <TableHead className="px-4 py-3">Domain ID</TableHead>
-                <TableHead className="px-4 py-3">State</TableHead>
-                <TableHead className="px-4 py-3">Bindings</TableHead>
-                <TableHead className="px-4 py-3">Rule ID</TableHead>
-                <TableHead className="px-4 py-3">Safe actions</TableHead>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {indexes.map((index) => (
-                <tr key={index.semanticRuleId}>
-                  <td
-                    className={`px-4 py-3 font-medium ${themeClasses.text.parts.primaryLight} ${themeClasses.text.parts.darkPrimary}`}
-                  >
-                    {index.displayName || index.key}
-                  </td>
-                  <td className="px-4 py-3">
-                    <ResourceIdText value={index.domainId} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <EnumBadge value={index.state} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {index.bindings
-                      .map(
-                        (binding) =>
-                          `${binding.key} (${binding.intelligenceProfileKey || binding.intelligenceProfileId || "profile?"} / ${binding.vectorStoreKey || binding.vectorStoreId || "store?"})`,
-                      )
-                      .join(", ") || "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <ResourceIdText value={index.semanticRuleId} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {canMutate ? (
-                      <Button
-                        variant="secondary"
-                        disabled={actionLoading || index.bindings.length === 0}
-                        onClick={() => onBackfill(index)}
-                      >
-                        Backfill
-                      </Button>
-                    ) : (
-                      <span
-                        className={`${themeClasses.text.parts.mutedLight} ${themeClasses.text.parts.darkMuted}`}
-                      >
-                        Read-only
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -2093,7 +1180,10 @@ function GraphQueryConsolePreview({
   const [resultView, setResultView] = useState<"result" | "raw">(
     "result",
   );
-  const readWrite = true;
+  const [parametersText, setParametersText] = useState("{}");
+  const [resourceLimitsText, setResourceLimitsText] = useState("{}");
+  const [readWrite, setReadWrite] = useState(false);
+  const [operation, setOperation] = useState<"run" | "explain" | null>(null);
   const [confirmWrite, setConfirmWrite] = useState(false);
   const [alwaysConfirmWrite, setAlwaysConfirmWrite] = useState(
     () =>
@@ -2143,18 +1233,32 @@ function GraphQueryConsolePreview({
   }, [alwaysConfirmWrite]);
 
   function requestRunQuery() {
-    if (alwaysConfirmWrite) {
+    if (readWrite && alwaysConfirmWrite) {
       setConfirmWrite(true);
       return;
     }
     void runQuery();
   }
 
+  function parsedQueryOptions() {
+    const parameters = JSON.parse(parametersText) as Record<string, QueryParameterInput>;
+    const resourceLimits = JSON.parse(resourceLimitsText) as QueryResourceLimitsInput;
+    if (!parameters || Array.isArray(parameters) || typeof parameters !== "object") {
+      throw new Error("Parameters must be a JSON object");
+    }
+    if (!resourceLimits || Array.isArray(resourceLimits) || typeof resourceLimits !== "object") {
+      throw new Error("Resource limits must be a JSON object");
+    }
+    return { parameters, resourceLimits };
+  }
+
   async function runQuery() {
     setLoading(true);
+    setOperation("run");
     setError("");
     setResult(null);
     try {
+      const { parameters, resourceLimits } = parsedQueryOptions();
       const isScript = queryText.includes(";");
       const response = isScript
         ? await executeGqlScript({
@@ -2164,6 +1268,8 @@ function GraphQueryConsolePreview({
             pageSize: 100,
             readWrite,
             stopOnError,
+            parameters,
+            resourceLimits,
           })
         : await executeGql({
             spaceId,
@@ -2171,6 +1277,8 @@ function GraphQueryConsolePreview({
             query: queryText,
             pageSize: 100,
             readWrite,
+            parameters,
+            resourceLimits,
           });
       setResult(response);
     } catch (err) {
@@ -2183,6 +1291,23 @@ function GraphQueryConsolePreview({
       );
     } finally {
       setLoading(false);
+      setOperation(null);
+    }
+  }
+
+  async function explainQuery() {
+    setLoading(true);
+    setOperation("explain");
+    setError("");
+    setResult(null);
+    try {
+      const { parameters, resourceLimits } = parsedQueryOptions();
+      setResult(await explainGql({ spaceId, domainId, query: queryText, parameters, resourceLimits, readWrite }));
+    } catch (err) {
+      setError(errorMessage(err, "Explain failed"));
+    } finally {
+      setLoading(false);
+      setOperation(null);
     }
   }
 
@@ -2264,10 +1389,20 @@ function GraphQueryConsolePreview({
               ))}
             </select>
           </label>
-          <div>
-            <span className="font-medium">Transaction:</span> Read-write,
-            subject to daemon authorization
-          </div>
+          <label
+            className={`flex items-start gap-2 text-sm ${themeClasses.text.parts.bodyLight} ${themeClasses.text.parts.darkSecondary}`}
+          >
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-600"
+              checked={readWrite}
+              onChange={(event) => setReadWrite(event.target.checked)}
+            />
+            Use a read-write transaction
+          </label>
+          <Text intent="muted" size="xs">
+            Ranked SEARCH execution requires read-only. Read-write mode remains available for mutations and side-effect-free Explain.
+          </Text>
           <label
             className={`flex items-start gap-2 text-sm ${themeClasses.text.parts.bodyLight} ${themeClasses.text.parts.darkSecondary}`}
           >
@@ -2288,7 +1423,7 @@ function GraphQueryConsolePreview({
               checked={alwaysConfirmWrite}
               onChange={(event) => setAlwaysConfirmWrite(event.target.checked)}
             />
-            Confirm before running queries
+            Confirm before committing read-write queries
           </label>
         </div>
         <div>
@@ -2306,9 +1441,37 @@ function GraphQueryConsolePreview({
             onKeyDown={(event) => event.stopPropagation()}
             spellCheck={false}
           />
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <label className="block text-sm font-medium">
+              Typed parameters (JSON)
+              <textarea
+                aria-label="Typed query parameters"
+                className={`mt-1 h-32 w-full rounded-lg border border-slate-300 ${themeClasses.surface.input} p-3 font-mono text-xs dark:border-slate-700`}
+                value={parametersText}
+                onChange={(event) => setParametersText(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Caller-lowered resource limits (JSON)
+              <textarea
+                aria-label="Query resource limits"
+                className={`mt-1 h-32 w-full rounded-lg border border-slate-300 ${themeClasses.surface.input} p-3 font-mono text-xs dark:border-slate-700`}
+                value={resourceLimitsText}
+                onChange={(event) => setResourceLimitsText(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+          </div>
+          <Text intent="muted" size="xs" className="mt-2">
+            Scalar example: {`{"query":{"kind":"value","value":"raft recovery"},"top":{"kind":"value","value":25}}`}. Typed vectors use kind "vector", an embeddingTypeId, and canonical vectorFloat32Le byte values.
+          </Text>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button disabled={!canRun} onClick={requestRunQuery}>
-              {loading ? "Running…" : "Run query"}
+              {operation === "run" ? "Running…" : "Run query"}
+            </Button>
+            <Button variant="secondary" disabled={!canRun} onClick={() => void explainQuery()}>
+              {operation === "explain" ? "Explaining…" : "Explain"}
             </Button>
             <Button
               variant="secondary"
@@ -2732,7 +1895,7 @@ function AutomationEditorDialog({
     definitionJson: string;
   };
   domains: DomainInfo[];
-  profiles: InferenceProfileInfo[];
+  profiles: ManagedInferenceProfileInfo[];
   selectedProfile: string;
   loading: boolean;
   onProfileChange: (profile: string) => void;
@@ -2749,7 +1912,9 @@ function AutomationEditorDialog({
   const profileOptions = profiles.map((profile) => ({
     value: profile.key,
     label: profile.displayName || profile.key,
-    hint: `${formatEnumLabel(profile.operation)} · ${profile.enabled ? "Enabled" : "Disabled"}`,
+    hint: profile.activeVersionId
+      ? `Active version ${profile.activeVersionId}`
+      : "No active version",
   }));
 
   return (
@@ -2817,12 +1982,16 @@ function SchemaSection({
   schemas,
   loading,
   error,
+  canPlan,
+  canApply,
   onRefresh,
 }: {
   domains: DomainInfo[];
   schemas: Record<string, DomainSchemaInfo | null>;
   loading: boolean;
   error: string;
+  canPlan: boolean;
+  canApply: boolean;
   onRefresh: () => void;
 }) {
   return (
@@ -2838,7 +2007,7 @@ function SchemaSection({
             Domain schemas
           </Text>
           <Text intent="muted" size="sm" className="mt-1">
-            Read-only active GWL schema for each domain in this space.
+            Review active GWL and use the managed validate, plan, and apply lifecycle.
           </Text>
         </div>
         <Button variant="secondary" onClick={onRefresh} disabled={loading}>
@@ -2895,6 +2064,15 @@ function SchemaSection({
             );
           })}
         </div>
+      )}
+      {domains.length > 0 && (
+        <SchemaPlanController
+          domains={domains}
+          schemas={schemas}
+          canPlan={canPlan}
+          canApply={canApply}
+          onApplied={onRefresh}
+        />
       )}
     </div>
   );

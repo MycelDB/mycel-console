@@ -71,6 +71,10 @@ For desktop packaging changes, run the relevant platform-specific Tauri build:
 npm run tauri build
 ```
 
+## Release process
+
+For Console releases, follow the [Console release procedure](docs/release/procedure.md) and the [canonical Mycel component release runbook](https://github.com/MycelDB/mycel/blob/develop/docs/operations/releasing-components.md). The procedure is not release or deployment authorization; use the approvals required by the shared runbook.
+
 ## Before final response
 
 Summarize:
